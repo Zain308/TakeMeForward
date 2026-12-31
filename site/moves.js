@@ -70,7 +70,35 @@ const M = [
   cue:['Straight arms, pull the bar towards the hips','Back level with the floor, knees to the chest','Shoulder blades down and back'], err:'Hips dropping. Shorten the hold, keep the shape.', next:'Open the knees, then one leg, then full.'},
  {id:'muscleup', n:'Muscle-up', g:'Skill', lv:6, on:['back','chest','arms','core'], bar:2.3, sec:4.4, dose:'5 × 1–3',
   k:[{...HANG,f:[.18,.42]}, {p:[-.36,1.74],a:72,h:[0,2.3,.25],f:[-.30,.92],kp:[1,0,0],ep:[-.3,-1,.3]}, {p:[-.20,2.02],a:58,h:[0,2.3,.25],f:[-.16,1.20],kp:[1,0,0],ep:[-1,.3,.3]}, {p:[-.06,2.30],a:86,h:[0,2.3,.25],f:[-.14,1.46],kp:[1,0,0],ep:[-1,0,.2]}],
-  cue:['Pull high and explosively, to the lower chest','Throw the chest over the bar and turn the wrists','Finish with a straight-bar dip'], err:'One elbow first. Use a band until both turn together.', next:'Slow and strict, without a swing.'}
+  cue:['Pull high and explosively, to the lower chest','Throw the chest over the bar and turn the wrists','Finish with a straight-bar dip'], err:'One elbow first. Use a band until both turn together.', next:'Slow and strict, without a swing.'},
+ // warm-up, conditioning and stretches for the daily hour
+ {id:'highknees', n:'High knees', g:'Warm-up', lv:1, on:['legs','core'], sec:1.1, dose:'2 min',
+  k:[{p:[0,.95],a:90,h:[.22,1.12,.2],f:[0,.10],f2:[.36,.55],kp:[1,0,0],kp2:[1,.25,0],ep:[0,-1,.3]}, {p:[0,.93],a:90,h:[.2,1.1,.2],f:[0,.09],f2:[0,.09],kp:[1,0,0],kp2:[1,0,0],ep:[0,-1,.3]}, {p:[0,.95],a:90,h:[.22,1.12,.2],f:[.36,.55],f2:[0,.10],kp:[1,.25,0],kp2:[1,0,0],ep:[0,-1,.3]}],
+  cue:['Run on the spot on the balls of your feet','Knees up to hip height, one after the other','Arms pump, chest tall, land softly'], err:'Leaning back. Stay tall and bring the knee to you.', next:'Speed it up for the last 30 seconds.'},
+ {id:'armcircle', n:'Arm swings and circles', g:'Warm-up', lv:1, on:['shoulders'], sec:2.4, dose:'1 min',
+  k:[{...STAND,h:[.05,1.98,.34],ep:[-1,0,.6]}, {...STAND,h:[0,1.45,.76],ep:[-1,0,.6]}, {...STAND,h:[.38,1.02,.32],ep:[-1,0,.6]}],
+  cue:['Stand tall, arms long','Swing from overhead, out to the sides, then down in front','Then 10 small circles each way'], err:'Shrugging. Keep the neck long and the ribs down.', next:'Make the circles slowly bigger.'},
+ {id:'climber', n:'Mountain climber', g:'Conditioning', lv:2, on:['core','legs','shoulders'], sec:1.3, dose:'40 s on, 20 s off',
+  k:[line(-1.275,.10,21.4,{...up,f2:[-.43,.17],kp2:[1,-1,0]}), line(-1.275,.10,21.4,{...up,f2:[-1.275,.10],kp2:[0,-1,0]}), line(-1.275,.10,21.4,{...up,f:[-.43,.17],kp:[1,-1,0],f2:[-1.275,.10],kp2:[0,-1,0]})],
+  cue:['Top of a push-up, hands under the shoulders','Drive one knee towards the chest, then switch fast','Hips level with the shoulders'], err:'Hips bouncing up. Slow down until they stay level.', next:'Faster, or cross the knee to the other elbow.'},
+ {id:'jumpsquat', n:'Jump squat', g:'Conditioning', lv:2, on:['legs','glutes'], sec:1.8, dose:'3 × 10',
+  k:[{p:[-.30,.46],a:60,h:[.32,.95,.2],f:[0,.08],kp:[1,.2,.2],ep:[0,-1,.2]}, {...STAND,h:[.1,.95,.26]}, {p:[0,1.13],a:90,h:[0,1.55,.4],f:[.02,.30],kp:[1,0,0],ep:[-1,0,.3]}],
+  cue:['Squat to just above parallel','Jump straight up, arms drive up','Land soft and quiet, knees over the toes, straight into the next rep'], err:'Landing stiff-legged. Absorb it like a spring.', next:'Hold a 2-second pause at the bottom.'},
+ {id:'burpee', n:'Burpee', g:'Conditioning', lv:3, on:['legs','chest','core','arms'], sec:3.4, dose:'4 × 8',
+  k:[{p:[0,1.13],a:90,h:[0,1.6,.36],f:[.02,.30],kp:[1,0,0],ep:[-1,0,.3]}, STAND, {p:[-.28,.42],a:28,h:[.42,.06,.22],f:[0,.08],kp:[1,.2,.2],ep:[-1,0,.3]}, line(-1.275,.10,21.4,up)],
+  cue:['Squat and put the hands on the floor','Jump the feet back to a straight plank','Jump the feet in, stand, then jump with the arms up'], err:'Sagging hips in the plank. Keep it tight.', next:'Add a push-up at the bottom.'},
+ {id:'fold', n:'Standing forward fold', g:'Stretch', lv:1, on:['legs','back'], sec:4, dose:'45 s', hold:1,
+  k:[{p:[-.1,.93],a:-62,h:[.16,.16,.16],f:[0,.08],kp:[1,0,0],ep:[0,-1,.3]}, {p:[-.12,.93],a:-74,h:[.1,.1,.14],f:[0,.08],kp:[1,0,0],ep:[0,-1,.3]}],
+  cue:['Feet hip width, soft knees','Fold from the hips and let the head hang','Breathe out and sink a little more each breath'], err:'Bouncing. Stay still and breathe.', next:'Straighten the knees as the hamstrings loosen.'},
+ {id:'hipflexor', n:'Kneeling hip flexor stretch', g:'Stretch', lv:1, on:['legs','glutes'], sec:4, dose:'45 s each side', hold:1,
+  k:[{p:[-.08,.46],a:90,h:[.12,.52,.24],f:[.45,.08],f2:[-.55,.14],kp:[.5,1,0],kp2:[.6,-.8,0],ep:[-1,0,.3]}, {p:[.04,.44],a:92,h:[.18,.50,.24],f:[.45,.08],f2:[-.55,.14],kp:[.5,1,0],kp2:[.6,-.8,0],ep:[-1,0,.3]}],
+  cue:['Kneel in a lunge, back knee on a soft surface','Squeeze the back glute and tuck the pelvis under','Shift forward until the front of the back hip stretches'], err:'Arching the lower back. Tuck and squeeze first.', next:'Reach the same-side arm overhead.'},
+ {id:'cobra', n:'Cobra stretch', g:'Stretch', lv:1, on:['core','back'], sec:4, dose:'45 s', hold:1,
+  k:[{p:[0,.11],a:14,h:[.38,.05,.24],f:[-.84,.05],kp:[0,-1,0],ep:[-1,0,.3]}, {p:[0,.11],a:30,h:[.38,.05,.24],f:[-.84,.05],kp:[0,-1,0],ep:[-1,0,.3]}],
+  cue:['Lie face down, hands under the shoulders','Press up slowly, hips stay on the floor','Shoulders down, look forward, breathe'], err:'Pinching the lower back. Come up only as far as is comfortable.', next:'Straighten the arms a little more over the weeks.'},
+ {id:'deepsquat', n:'Deep squat hold', g:'Stretch', lv:1, on:['legs','glutes'], sec:4, dose:'1 min', hold:1,
+  k:[{p:[-.2,.30],a:72,h:[.28,.70,.06],f:[0,.08],kp:[1,.2,.3],ep:[0,-1,.6]}, {p:[-.18,.28],a:76,h:[.28,.72,.06],f:[0,.08],kp:[1,.2,.3],ep:[0,-1,.6]}],
+  cue:['Feet a little wider than the hips, toes out','Sit all the way down, heels on the floor','Elbows push the knees out, chest up'], err:'Heels lifting. Hold onto a door frame or raise the heels on a book.', next:'Hold 2 minutes and rock gently side to side.'}
 ];
 const mix = (a, b, t) => a.map((v, i) => v + ((b[i] ?? v) - v) * t);
 function pose(m, u) { // u 0..1 forward through the key poses
@@ -85,11 +113,11 @@ class Stage {
     this.ok = true; this.r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); el.appendChild(this.r.domElement);
     this.r.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab';
     this.s = new T.Scene(); this.cam = new T.PerspectiveCamera(32, 1, .1, 30);
-    this.s.add(new T.HemisphereLight(0xdfeaff, 0x24405f, .95)); const d = new T.DirectionalLight(0xffffff, .75); d.position.set(2, 4, 3); this.s.add(d);
+    this.s.add(new T.HemisphereLight(0xffffff, 0x0d1311, .95)); const d = new T.DirectionalLight(0xffffff, .75); d.position.set(2, 4, 3); this.s.add(d);
     const mat = c => new T.MeshStandardMaterial({color:c, roughness:.62, metalness:.05});
-    this.skin = mat(0xc9d8ea); this.hot = mat(0xffd43b); this.dark = mat(0x9db7d6); this.glass = new T.MeshBasicMaterial({color:0x9db7d6, transparent:true, opacity:.16, depthWrite:false});
-    const floor = new T.Mesh(new T.CircleGeometry(1.9, 48), new T.MeshStandardMaterial({color:0x1d4675, roughness:1})); floor.rotation.x = -Math.PI / 2; this.s.add(floor);
-    const ring = new T.Mesh(new T.RingGeometry(1.86, 1.9, 48), new T.MeshBasicMaterial({color:0x5f8fc4})); ring.rotation.x = -Math.PI / 2; ring.position.y = .002; this.s.add(ring);
+    this.skin = mat(0x6f8c80); this.hot = mat(0xff7f5e); this.dark = mat(0x3b4d45); this.glass = new T.MeshBasicMaterial({color:0x777777, transparent:true, opacity:.16, depthWrite:false});
+    const floor = new T.Mesh(new T.CircleGeometry(1.9, 48), new T.MeshStandardMaterial({color:0x101a17, roughness:1})); floor.rotation.x = -Math.PI / 2; this.s.add(floor);
+    const ring = new T.Mesh(new T.RingGeometry(1.86, 1.9, 48), new T.MeshBasicMaterial({color:0x2f6f55})); ring.rotation.x = -Math.PI / 2; ring.position.y = .002; this.s.add(ring);
     this.body = {}; const cap = (name, r1, r2) => { const g = new T.Group(); g.add(new T.Mesh(new T.CylinderGeometry(r2, r1, 1, 18, 1), this.skin)); const a = new T.Mesh(new T.SphereGeometry(r1, 18, 12), this.skin), b = new T.Mesh(new T.SphereGeometry(r2, 18, 12), this.skin); g.add(a, b); this.s.add(g); this.body[name] = g; };
     for (const s of ['R', 'L']) { cap('up' + s, .052, .043); cap('fore' + s, .042, .032); cap('thigh' + s, .078, .056); cap('shin' + s, .054, .037); cap('foot' + s, .038, .03); cap('hand' + s, .034, .028); cap('delt' + s, .062, .058); cap('glute' + s, .088, .08); }
     cap('core', .105, .12); cap('chest', .125, .135); cap('back', .10, .11); cap('neck', .045, .045);
@@ -130,5 +158,6 @@ class Stage {
     const at = (d, f) => [P[0] + c * d + front[0] * f, P[1] + s * d + front[1] * f, 0]; this.seg('core', at(.04, 0), at(.26, .01)); this.seg('chest', at(.30, .015), at(.45, .02)); this.seg('back', at(.30, -.05), at(.46, -.045)); this.seg('neck', at(.5, 0), at(.62, .01)); const H = at(.72, .03); this.head.position.set(...H); this.head.quaternion.setFromUnitVectors(new window.THREE.Vector3(0, 1, 0), new window.THREE.Vector3(c, s, 0));
     const a = this.cam.aspect, need = Math.max(this.span[1] + .45, (this.span[0] + .7) / Math.min(a, 1.7)), dist = need / 2 / Math.tan(rad(16)) + .6, cp = Math.cos(this.pitch); this.cam.position.set(this.mid[0] + dist * cp * Math.sin(this.yaw), this.mid[1] + dist * Math.sin(this.pitch) + .05, dist * cp * Math.cos(this.yaw)); this.cam.lookAt(this.mid[0], this.mid[1], 0); this.r.render(this.s, this.cam) }
 }
+const VID = {"incline":"cfns5VDVVvk","pushup":"IODxDxX7oi4","diamond":"kGhDnFwMY3E","pike":"XckEEwa1BPI","dip":"133lrcsQKC8","row":"5W8F6MzZ8Rk","hang":"-ZIpSoTRsuE","pullup":"eGo4IYlbE5g","squat":"8uoaYwS6iFM","lunge":"la0pLPq-3A8","pistol":"vq5-vdgJc0I","bridge":"X_IGw8U_e38","plank":"6LqqeBtFn9M","hollow":"Xk-JcNj6lfY","legraise":"2n4UqRIJyk4","lsit":"HxDP7SqggpI","handstand":"QezdZIqmd1k","lean":"wKV5zVJTYBo","tucklever":"lkGhntOoLNk","muscleup":"_eQ2gw_Gg5Y","highknees":"QPfOZ0e30xg","armcircle":"UVMEnIaY8aU","climber":"cnyTQDSE884","jumpsquat":"tZjZxrAeVjg","burpee":"qLBImHhCXSw","fold":"goN4rWbQUn4","hipflexor":"34SlL-PPCWQ","cobra":"JDcdhTuycOI","deepsquat":"IHApHfNA2Ag"}; M.forEach(m => m.vid = VID[m.id]);
 return {list:M, Stage};
 })();
