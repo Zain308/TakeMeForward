@@ -1,5 +1,5 @@
 # Publishes the site/ folder to GitHub Pages on every push to main.
-# One-time setup on github.com: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# One-time setup on github.com (done): Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Deploy site to GitHub Pages
 
 on:
