@@ -1,0 +1,884 @@
+#T Binary trees
+#@ invert-binary-tree :: Swap the two children at every node. :: Swap before or after recursing, but never in the middle.
+#> Recursive DFS :: trees :: O(n) :: O(h) :: Invert both sides and swap them.
+def solve(root):
+    if not root:
+        return None
+    root.left, root.right = solve(root.right), solve(root.left)
+    return root
+#> Iterative BFS :: trees :: O(n) :: O(w) :: A queue avoids the recursion limit on very deep trees.
+def solve(root):
+    q = deque([root] if root else [])
+    while q:
+        node = q.popleft()
+        node.left, node.right = node.right, node.left
+        q.extend(c for c in (node.left, node.right) if c)
+    return root
+#= T(4,2,7,1,3) => [4,7,2,None,None,3,1]
+#= T() => []
+#@ maximum-depth-of-binary-tree :: Depth = 1 + the deeper child. :: An empty tree has depth 0.
+#> Recursive DFS :: trees :: O(n) :: O(h) :: Ask each child for its depth.
+def solve(root):
+    if not root:
+        return 0
+    return 1 + max(solve(root.left), solve(root.right))
+#> Level by level :: trees :: O(n) :: O(w) :: Count how many levels BFS processes.
+def solve(root):
+    level, depth = [root] if root else [], 0
+    while level:
+        depth += 1
+        level = [c for n in level for c in (n.left, n.right) if c]
+    return depth
+#= T(3,9,20,None,None,15,7) => 3
+#= T() => 0
+#@ diameter-of-binary-tree :: The longest path through a node = left height + right height. :: The answer may not pass through the root.
+#> Height at every node :: trees :: O(n²) :: O(h) :: Recalculate heights again and again.
+def solve(root):
+    def height(n):
+        return 1 + max(height(n.left), height(n.right)) if n else 0
+    if not root:
+        return 0
+    through = height(root.left) + height(root.right)
+    return max(through, solve(root.left), solve(root.right))
+#> One DFS :: trees :: O(n) :: O(h) :: Return the height upward and update the best on the way.
+def solve(root):
+    best = 0
+    def height(n):
+        nonlocal best
+        if not n:
+            return 0
+        l, r = height(n.left), height(n.right)
+        best = max(best, l + r)
+        return 1 + max(l, r)
+    height(root)
+    return best
+#= T(1,2,3,4,5) => 3
+#= T(1,2) => 1
+#@ balanced-binary-tree :: Heights of the two sides may differ by at most 1 at every node. :: Checking only the root is not enough.
+#> Top down :: trees :: O(n²) :: O(h) :: Compute heights at each node separately.
+def solve(root):
+    def height(n):
+        return 1 + max(height(n.left), height(n.right)) if n else 0
+    if not root:
+        return True
+    if abs(height(root.left) - height(root.right)) > 1:
+        return False
+    return solve(root.left) and solve(root.right)
+#> Bottom up :: trees :: O(n) :: O(h) :: Return −1 as "already broken" so each node is visited once.
+def solve(root):
+    def height(n):
+        if not n:
+            return 0
+        l, r = height(n.left), height(n.right)
+        if l < 0 or r < 0 or abs(l - r) > 1:
+            return -1
+        return 1 + max(l, r)
+    return height(root) >= 0
+#= T(1,2,2,3,None,None,None,4) => False
+#= T(3,9,20,None,None,15,7) => True
+#@ same-tree :: Same value here, same left, same right. :: Handle "one is empty" before reading .val.
+#> Recursive :: trees :: O(n) :: O(h) :: Compare node by node.
+def solve(p, q):
+    if not p or not q:
+        return p is q
+    return p.val == q.val and solve(p.left, q.left) and solve(p.right, q.right)
+#> Iterative pairs :: trees :: O(n) :: O(w) :: Keep a stack of pairs to compare.
+def solve(p, q):
+    stack = [(p, q)]
+    while stack:
+        a, b = stack.pop()
+        if not a and not b:
+            continue
+        if not a or not b or a.val != b.val:
+            return False
+        stack += [(a.left, b.left), (a.right, b.right)]
+    return True
+#= T(1,2,3),T(1,2,3) => True
+#= T(1,2),T(1,None,2) => False
+#@ subtree-of-another-tree :: At each node ask "is this the same tree?". :: In the string version, mark empty children and separate values clearly.
+#> Same-tree at every node :: trees :: O(m · n) :: O(h) :: Reuse the same-tree check.
+def solve(root, sub):
+    def same(a, b):
+        if not a or not b:
+            return a is b
+        return a.val == b.val and same(a.left, b.left) and same(a.right, b.right)
+    if not root:
+        return sub is None
+    return same(root, sub) or solve(root.left, sub) or solve(root.right, sub)
+#> Serialize and search :: strings :: O(m + n) typical :: O(m + n) :: Turn both trees into text; a subtree becomes a substring.
+def solve(root, sub):
+    def text(n):
+        return f"^{n.val}{text(n.left)}{text(n.right)}" if n else "#"
+    return text(sub) in text(root)
+#= T(3,4,5,1,2),T(4,1,2) => True
+#= T(12),T(2) => False
+#@ binary-tree-level-order-traversal :: BFS with a queue, one full level at a time. :: Take the level size before you start adding children.
+#> BFS :: trees :: O(n) :: O(w) :: Process exactly len(queue) nodes per level.
+def solve(root):
+    out, q = [], deque([root] if root else [])
+    while q:
+        level = []
+        for _ in range(len(q)):
+            n = q.popleft()
+            level.append(n.val)
+            if n.left:
+                q.append(n.left)
+            if n.right:
+                q.append(n.right)
+        out.append(level)
+    return out
+#> DFS with depth :: trees :: O(n) :: O(h) :: Carry the depth and append to that level's list.
+def solve(root):
+    out = []
+    def go(n, d):
+        if not n:
+            return
+        if d == len(out):
+            out.append([])
+        out[d].append(n.val)
+        go(n.left, d + 1)
+        go(n.right, d + 1)
+    go(root, 0)
+    return out
+#= T(3,9,20,None,None,15,7) => [[3],[9,20],[15,7]]
+#= T() => []
+#@ binary-tree-right-side-view :: The right view is the last node of every level. :: A left node is visible when the right side is shorter.
+#> BFS, keep the last :: trees :: O(n) :: O(w) :: Take the last value of each level.
+def solve(root):
+    out, level = [], [root] if root else []
+    while level:
+        out.append(level[-1].val)
+        level = [c for n in level for c in (n.left, n.right) if c]
+    return out
+#> DFS, right first :: trees :: O(n) :: O(h) :: The first node you meet at each depth is the visible one.
+def solve(root):
+    out = []
+    def go(n, d):
+        if not n:
+            return
+        if d == len(out):
+            out.append(n.val)
+        go(n.right, d + 1)
+        go(n.left, d + 1)
+    go(root, 0)
+    return out
+#= T(1,2,3,None,5) => [1,3,5]
+#= T() => []
+#@ count-good-nodes-in-binary-tree :: Carry the biggest value on the path down. :: Equal to the maximum still counts as good.
+#> Recursive DFS :: trees :: O(n) :: O(h) :: Pass the path maximum as a parameter.
+def solve(root):
+    def go(n, high):
+        if not n:
+            return 0
+        high = max(high, n.val)
+        return (n.val == high) + go(n.left, high) + go(n.right, high)
+    return go(root, root.val)
+#> Iterative stack :: trees :: O(n) :: O(h) :: Store (node, maximum so far) on your own stack.
+def solve(root):
+    stack, good = [(root, root.val)], 0
+    while stack:
+        n, high = stack.pop()
+        if n.val >= high:
+            good += 1
+        for c in (n.left, n.right):
+            if c:
+                stack.append((c, max(high, n.val)))
+    return good
+#= T(3,1,4,3,None,1,5) => 4
+#= T(1) => 1
+#@ construct-binary-tree-from-preorder-and-inorder-traversal :: Preorder gives the root; its position in inorder splits left from right. :: Build left before right, because preorder lists left first.
+#> Slicing :: trees :: O(n²) :: O(n²) :: Clear, but copies lists and searches each time.
+def solve(pre, ino):
+    if not pre:
+        return None
+    mid = ino.index(pre[0])
+    return TreeNode(pre[0], solve(pre[1:mid + 1], ino[:mid]), solve(pre[mid + 1:], ino[mid + 1:]))
+#> Index map :: trees :: O(n) :: O(n) :: A map finds the split in O(1), and indexes replace slices.
+def solve(pre, ino):
+    where = {v: i for i, v in enumerate(ino)}
+    order = iter(pre)
+    def build(l, r):
+        if l > r:
+            return None
+        node = TreeNode(next(order))
+        mid = where[node.val]
+        node.left = build(l, mid - 1)
+        node.right = build(mid + 1, r)
+        return node
+    return build(0, len(ino) - 1)
+#= [3,9,20,15,7],[9,3,15,20,7] => [3,9,20,None,None,15,7]
+#= [1],[1] => [1]
+#@ binary-tree-maximum-path-sum :: A node may bend the path once, but can only pass one side up to its parent. :: Drop negative sides with max(0, …); start best at the lowest value.
+#> Best downward path everywhere :: trees :: O(n²) :: O(h) :: Recompute the downward gain at each node.
+def solve(root):
+    def gain(n):
+        return max(0, n.val + max(gain(n.left), gain(n.right))) if n else 0
+    if not root:
+        return -inf
+    bend = root.val + gain(root.left) + gain(root.right)
+    return max(bend, solve(root.left), solve(root.right))
+#> One DFS :: trees :: O(n) :: O(h) :: Update the bend answer while returning the one-sided gain.
+def solve(root):
+    best = -inf
+    def gain(n):
+        nonlocal best
+        if not n:
+            return 0
+        l, r = max(0, gain(n.left)), max(0, gain(n.right))
+        best = max(best, n.val + l + r)
+        return n.val + max(l, r)
+    gain(root)
+    return best
+#= T(-10,9,20,None,None,15,7) => 42
+#= T(-3) => -3
+#@ serialize-and-deserialize-binary-tree :: Write empty children too; then one traversal is enough to rebuild. :: Negative and multi-digit values need a separator. :: codec
+#> Preorder DFS :: trees :: O(n) :: O(n) :: Root, left, right with # for empty. Reading back follows the same order.
+class Solve:
+    def serialize(self, root):
+        if not root:
+            return "#"
+        return f"{root.val},{self.serialize(root.left)},{self.serialize(root.right)}"
+    def deserialize(self, data):
+        vals = iter(data.split(","))
+        def build():
+            v = next(vals)
+            if v == "#":
+                return None
+            return TreeNode(int(v), build(), build())
+        return build()
+#> Level order BFS :: trees :: O(n) :: O(n) :: The format LeetCode itself prints; no recursion depth problem.
+class Solve:
+    def serialize(self, root):
+        out, q = [], deque([root])
+        while q:
+            n = q.popleft()
+            out.append(str(n.val) if n else "#")
+            if n:
+                q += [n.left, n.right]
+        return ",".join(out)
+    def deserialize(self, data):
+        vals = data.split(",")
+        if vals[0] == "#":
+            return None
+        root = TreeNode(int(vals[0]))
+        q, i = deque([root]), 1
+        while q:
+            n = q.popleft()
+            for side in ("left", "right"):
+                if vals[i] != "#":
+                    child = TreeNode(int(vals[i]))
+                    setattr(n, side, child)
+                    q.append(child)
+                i += 1
+        return root
+#= T(1,2,3,None,None,-4,5) => [1,2,3,None,None,-4,5]
+#= T() => []
+#T Binary search trees
+#@ lowest-common-ancestor-of-a-binary-search-tree :: The answer is the first node where p and q go different ways. :: A node can be its own ancestor. :: lca
+#> Any binary tree :: trees :: O(n) :: O(h) :: Ignores the ordering; works on every tree.
+def solve(root, p, q):
+    if not root or root.val in (p.val, q.val):
+        return root
+    l, r = solve(root.left, p, q), solve(root.right, p, q)
+    return root if l and r else l or r
+#> Use the BST order :: binary search trees :: O(h) :: O(1) :: Both smaller → left, both bigger → right, otherwise you found it.
+def solve(root, p, q):
+    while root:
+        if p.val < root.val and q.val < root.val:
+            root = root.left
+        elif p.val > root.val and q.val > root.val:
+            root = root.right
+        else:
+            return root
+#= T(6,2,8,0,4,7,9),TreeNode(0),TreeNode(4) => 2
+#= T(6,2,8),TreeNode(2),TreeNode(6) => 6
+#@ validate-binary-search-tree :: Every node must fit inside a range inherited from all its ancestors. :: Comparing only with the direct children is the classic mistake.
+#> Inorder is sorted :: binary search trees :: O(n) :: O(n) :: Collect inorder and check it strictly increases.
+def solve(root):
+    vals = []
+    def go(n):
+        if n:
+            go(n.left)
+            vals.append(n.val)
+            go(n.right)
+    go(root)
+    return all(a < b for a, b in zip(vals, vals[1:]))
+#> Pass a range down :: binary search trees :: O(n) :: O(h) :: No list, and it stops at the first bad node.
+def solve(root, low=-inf, high=inf):
+    if not root:
+        return True
+    if not low < root.val < high:
+        return False
+    return solve(root.left, low, root.val) and solve(root.right, root.val, high)
+#= T(5,1,7,None,None,4,8) => False
+#= T(2,1,3) => True
+#@ kth-smallest-element-in-a-bst :: Inorder traversal of a BST visits values in sorted order. :: Stop at the kth; do not walk the whole tree.
+#> Full inorder list :: binary search trees :: O(n) :: O(n) :: Build the sorted list and index it.
+def solve(root, k):
+    def inorder(n):
+        return inorder(n.left) + [n.val] + inorder(n.right) if n else []
+    return inorder(root)[k - 1]
+#> Iterative, stop early :: binary search trees :: O(h + k) :: O(h) :: A stack lets you stop at exactly the kth node.
+def solve(root, k):
+    stack = []
+    while True:
+        while root:
+            stack.append(root)
+            root = root.left
+        root = stack.pop()
+        k -= 1
+        if k == 0:
+            return root.val
+        root = root.right
+#= T(3,1,4,None,2),2 => 2
+#= T(1),1 => 1
+#T Heaps & priority queue
+#@ kth-largest-element-in-a-stream :: Keep only the k largest; the smallest of those is the answer. :: Use a min-heap, not a max-heap. :: ops
+#> Keep a sorted list :: arrays :: O(n) per add :: O(n) :: Insert in order and index from the end.
+class Solve:
+    def __init__(self, k, nums):
+        self.k, self.a = k, sorted(nums)
+    def add(self, x):
+        insort(self.a, x)
+        return self.a[-self.k]
+#> Min-heap of size k :: heap :: O(log k) per add :: O(k) :: Anything below the top k can be forgotten forever.
+class Solve:
+    def __init__(self, k, nums):
+        self.k, self.h = k, []
+        for x in nums:
+            self.add(x)
+    def add(self, x):
+        heapq.heappush(self.h, x)
+        if len(self.h) > self.k:
+            heapq.heappop(self.h)
+        return self.h[0]
+#= [3,[4,5,8,2]],[("add",3),("add",5),("add",10)] => [4,5,5]
+#@ last-stone-weight :: You repeatedly need the two largest: use a max-heap. :: Python has only min-heaps, so store negatives.
+#> Sort every round :: sorting :: O(n² log n) :: O(1) :: Simple simulation.
+def solve(stones):
+    while len(stones) > 1:
+        stones.sort()
+        a, b = stones.pop(), stones.pop()
+        if a != b:
+            stones.append(a - b)
+    return stones[0] if stones else 0
+#> Max-heap :: heap :: O(n log n) :: O(n) :: Each round costs only log n.
+def solve(stones):
+    h = [-s for s in stones]
+    heapq.heapify(h)
+    while len(h) > 1:
+        a, b = -heapq.heappop(h), -heapq.heappop(h)
+        if a != b:
+            heapq.heappush(h, -(a - b))
+    return -h[0] if h else 0
+#= [2,7,4,1,8,1] => 1
+#= [2,2] => 0
+#@ k-closest-points-to-origin :: Compare x² + y²; the square root changes nothing. :: Use a max-heap of size k to drop the farthest. :: sorted
+#> Sort by distance :: sorting :: O(n log n) :: O(n) :: Short and usually good enough.
+def solve(points, k):
+    return sorted(points, key=lambda p: p[0] ** 2 + p[1] ** 2)[:k]
+#> Heap of size k :: heap :: O(n log k) :: O(k) :: Better when k is small or points stream in.
+def solve(points, k):
+    h = []
+    for x, y in points:
+        heapq.heappush(h, (-(x * x + y * y), x, y))
+        if len(h) > k:
+            heapq.heappop(h)
+    return [[x, y] for _, x, y in h]
+#= [[1,3],[-2,2],[5,5]],1 => [[-2,2]]
+#= [[3,3],[5,-1],[-2,4]],2 => [[-2,4],[3,3]]
+#@ kth-largest-element-in-an-array :: You need one position, not a full sort. :: The kth largest sits at index n − k in sorted order.
+#> Sort :: sorting :: O(n log n) :: O(1) :: The baseline.
+def solve(nums, k):
+    return sorted(nums)[-k]
+#> Min-heap of size k :: heap :: O(n log k) :: O(k) :: The top of the heap is the kth largest.
+def solve(nums, k):
+    h = nums[:k]
+    heapq.heapify(h)
+    for x in nums[k:]:
+        if x > h[0]:
+            heapq.heapreplace(h, x)
+    return h[0]
+#> Quickselect :: divide and conquer :: O(n) average :: O(n) :: Partition around a pivot and keep only the side that holds the answer.
+def solve(nums, k):
+    pivot = nums[len(nums) // 2]
+    big = [x for x in nums if x > pivot]
+    same = [x for x in nums if x == pivot]
+    if k <= len(big):
+        return solve(big, k)
+    if k <= len(big) + len(same):
+        return pivot
+    return solve([x for x in nums if x < pivot], k - len(big) - len(same))
+#= [3,2,1,5,6,4],2 => 5
+#= [1],1 => 1
+#@ task-scheduler :: The most frequent task forces the gaps; everything else fills them. :: If there are enough other tasks, the answer is just len(tasks).
+#> Simulate with a heap :: heap :: O(time) :: O(26) :: Always run the task with most copies left; cooling tasks wait in a queue.
+def solve(tasks, n):
+    h = [-c for c in Counter(tasks).values()]
+    heapq.heapify(h)
+    wait, time = deque(), 0
+    while h or wait:
+        time += 1
+        if h:
+            left = heapq.heappop(h) + 1
+            if left:
+                wait.append((time + n, left))
+        if wait and wait[0][0] == time:
+            heapq.heappush(h, wait.popleft()[1])
+    return time
+#> Formula :: greedy :: O(n) :: O(26) :: Frames of n + 1 slots, plus the tasks tied for the maximum.
+def solve(tasks, n):
+    counts = Counter(tasks).values()
+    most = max(counts)
+    ties = sum(c == most for c in counts)
+    return max(len(tasks), (most - 1) * (n + 1) + ties)
+#= ["A","A","A","B","B","B"],2 => 8
+#= ["A","B"],2 => 2
+#@ design-twitter :: Each user's posts are already sorted by time: merge k sorted lists. :: A user always sees their own posts. :: ops
+#> Collect and sort :: hash map :: O(T log T) feed :: O(T) :: Gather every visible tweet and sort.
+class Solve:
+    def __init__(self):
+        self.t, self.posts, self.follows = 0, defaultdict(list), defaultdict(set)
+    def postTweet(self, u, tweet):
+        self.t += 1
+        self.posts[u].append((self.t, tweet))
+    def getNewsFeed(self, u):
+        seen = [p for f in self.follows[u] | {u} for p in self.posts[f]]
+        return [tw for _, tw in sorted(seen, reverse=True)[:10]]
+    def follow(self, a, b):
+        self.follows[a].add(b)
+    def unfollow(self, a, b):
+        self.follows[a].discard(b)
+#> Heap merge :: heap :: O(k + 10 log k) feed :: O(T) :: Only look at the newest unseen post of each followed user.
+class Solve:
+    def __init__(self):
+        self.t, self.posts, self.follows = 0, defaultdict(list), defaultdict(set)
+    def postTweet(self, u, tweet):
+        self.t -= 1
+        self.posts[u].append((self.t, tweet))
+    def getNewsFeed(self, u):
+        h = [(*self.posts[f][-1], f, len(self.posts[f]) - 1)
+             for f in self.follows[u] | {u} if self.posts[f]]
+        heapq.heapify(h)
+        out = []
+        while h and len(out) < 10:
+            _, tweet, f, i = heapq.heappop(h)
+            out.append(tweet)
+            if i:
+                heapq.heappush(h, (*self.posts[f][i - 1], f, i - 1))
+        return out
+    def follow(self, a, b):
+        self.follows[a].add(b)
+    def unfollow(self, a, b):
+        self.follows[a].discard(b)
+#= [],[("postTweet",1,5),("follow",1,2),("postTweet",2,6),("getNewsFeed",1),("unfollow",1,2),("getNewsFeed",1)] => [None,None,None,[6,5],None,[5]]
+#@ find-median-from-data-stream :: Keep the small half in a max-heap and the big half in a min-heap; the median is at the tops. :: Rebalance so sizes differ by at most one. :: ops
+#> Sorted insert :: arrays :: O(n) per add :: O(n) :: bisect finds the place fast, but inserting shifts elements.
+class Solve:
+    def __init__(self):
+        self.a = []
+    def addNum(self, x):
+        insort(self.a, x)
+    def findMedian(self):
+        n = len(self.a)
+        return (self.a[(n - 1) // 2] + self.a[n // 2]) / 2
+#> Two heaps :: heap :: O(log n) per add :: O(n) :: Only the middle matters, so never fully sort.
+class Solve:
+    def __init__(self):
+        self.low, self.high = [], []
+    def addNum(self, x):
+        heapq.heappush(self.low, -x)
+        heapq.heappush(self.high, -heapq.heappop(self.low))
+        if len(self.high) > len(self.low):
+            heapq.heappush(self.low, -heapq.heappop(self.high))
+    def findMedian(self):
+        if len(self.low) > len(self.high):
+            return -self.low[0]
+        return (self.high[0] - self.low[0]) / 2
+#= [],[("addNum",1),("addNum",2),("findMedian",),("addNum",3),("findMedian",)] => [None,None,1.5,None,2]
+#T Recursion & backtracking
+#@ subsets :: Every element is either in or out. :: Append a copy of the current list, not the list itself. :: sorted
+#> Backtracking :: backtracking :: O(n · 2ⁿ) :: O(n) :: Decide for each index: take it, then undo and skip it.
+def solve(nums):
+    out, cur = [], []
+    def go(i):
+        if i == len(nums):
+            out.append(cur[:])
+            return
+        cur.append(nums[i])
+        go(i + 1)
+        cur.pop()
+        go(i + 1)
+    go(0)
+    return out
+#> Bitmask :: bit manipulation :: O(n · 2ⁿ) :: O(1) extra :: Bits of 0 … 2ⁿ − 1 say which elements are in.
+def solve(nums):
+    n = len(nums)
+    return [[nums[i] for i in range(n) if mask >> i & 1] for mask in range(1 << n)]
+#= [1,2] => [[],[1],[1,2],[2]]
+#= [0] => [[],[0]]
+#@ combination-sum :: You may reuse a number, so stay on the same index after taking it. :: Never go back to earlier indexes, or you get the same set in other orders. :: sortgroups
+#> Take or skip :: backtracking :: O(2^(t/min)) :: O(t/min) :: At each index: use it again, or move on.
+def solve(nums, target):
+    out, cur = [], []
+    def go(i, left):
+        if left == 0:
+            out.append(cur[:])
+            return
+        if i == len(nums) or left < 0:
+            return
+        cur.append(nums[i])
+        go(i, left - nums[i])
+        cur.pop()
+        go(i + 1, left)
+    go(0, target)
+    return out
+#> Sort and prune :: backtracking :: O(2^(t/min)) :: O(t/min) :: Sorted input lets the loop stop at the first number that is too big.
+def solve(nums, target):
+    nums.sort()
+    out = []
+    def go(start, left, cur):
+        if left == 0:
+            out.append(cur)
+        for i in range(start, len(nums)):
+            if nums[i] > left:
+                break
+            go(i, left - nums[i], cur + [nums[i]])
+    go(0, target, [])
+    return out
+#= [2,3,5],5 => [[2,3],[5]]
+#= [2],1 => []
+#@ combination-sum-ii :: Each number once, and equal numbers must not start the same branch twice. :: The duplicate check is i > start, not i > 0. :: sortgroups
+#> All subsets, dedupe with a set :: backtracking :: O(n · 2ⁿ) :: O(n · 2ⁿ) :: Correct but generates repeats and throws them away.
+def solve(nums, target):
+    nums.sort()
+    out = set()
+    def go(i, left, cur):
+        if left == 0:
+            out.add(cur)
+            return
+        if i == len(nums) or left < 0:
+            return
+        go(i + 1, left - nums[i], cur + (nums[i],))
+        go(i + 1, left, cur)
+    go(0, target, ())
+    return [list(t) for t in out]
+#> Skip duplicates at the branch :: backtracking :: O(2ⁿ) :: O(n) :: Never create the repeat in the first place.
+def solve(nums, target):
+    nums.sort()
+    out = []
+    def go(start, left, cur):
+        if left == 0:
+            out.append(cur)
+            return
+        for i in range(start, len(nums)):
+            if nums[i] > left:
+                break
+            if i > start and nums[i] == nums[i - 1]:
+                continue
+            go(i + 1, left - nums[i], cur + [nums[i]])
+    go(0, target, [])
+    return out
+#= [2,1,2,3],5 => [[1,2,2],[2,3]]
+#= [1,1],2 => [[1,1]]
+#@ permutations :: Order matters: at each position try every unused number. :: Undo the choice after each recursive call. :: sorted
+#> Used flags :: backtracking :: O(n · n!) :: O(n) :: Track which indexes are already placed.
+def solve(nums):
+    out, cur, used = [], [], [False] * len(nums)
+    def go():
+        if len(cur) == len(nums):
+            out.append(cur[:])
+            return
+        for i in range(len(nums)):
+            if not used[i]:
+                used[i] = True
+                cur.append(nums[i])
+                go()
+                cur.pop()
+                used[i] = False
+    go()
+    return out
+#> Swap in place :: backtracking :: O(n · n!) :: O(1) extra :: The array itself is the state: swap a number into place, recurse, swap back.
+def solve(nums):
+    out = []
+    def go(i):
+        if i == len(nums):
+            out.append(nums[:])
+            return
+        for j in range(i, len(nums)):
+            nums[i], nums[j] = nums[j], nums[i]
+            go(i + 1)
+            nums[i], nums[j] = nums[j], nums[i]
+    go(0)
+    return out
+#= [1,2] => [[1,2],[2,1]]
+#= [1,2,3] => [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+#@ subsets-ii :: Sort, then a repeated number may only extend the subsets made with its twin. :: Skipping only works after sorting. :: sortgroups
+#> Backtracking with skip :: backtracking :: O(n · 2ⁿ) :: O(n) :: The same i > start rule as combination sum II.
+def solve(nums):
+    nums.sort()
+    out = []
+    def go(start, cur):
+        out.append(cur)
+        for i in range(start, len(nums)):
+            if i > start and nums[i] == nums[i - 1]:
+                continue
+            go(i + 1, cur + [nums[i]])
+    go(0, [])
+    return out
+#> Iterative growth :: arrays :: O(n · 2ⁿ) :: O(1) extra :: For a duplicate, extend only the subsets created in the last step.
+def solve(nums):
+    nums.sort()
+    out, prev = [[]], 0
+    for i, x in enumerate(nums):
+        start = prev if i and x == nums[i - 1] else 0
+        prev = len(out)
+        for j in range(start, prev):
+            out.append(out[j] + [x])
+    return out
+#= [1,2,2] => [[],[1],[1,2],[1,2,2],[2],[2,2]]
+#= [0] => [[],[0]]
+#@ word-search :: DFS from every cell, marking cells you are standing on. :: Unmark the cell when you step back.
+#> Visited set :: backtracking :: O(m · n · 3^L) :: O(L) :: Keep the current path in a set.
+def solve(board, word):
+    R, C = len(board), len(board[0])
+    path = set()
+    def go(r, c, i):
+        if i == len(word):
+            return True
+        if not (0 <= r < R and 0 <= c < C) or (r, c) in path or board[r][c] != word[i]:
+            return False
+        path.add((r, c))
+        ok = any(go(r + a, c + b, i + 1) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        path.remove((r, c))
+        return ok
+    return any(go(r, c, 0) for r in range(R) for c in range(C))
+#> Mark in place, count first :: backtracking :: O(m · n · 3^L) :: O(L) :: Use the board as the visited marker and quit early if letters are missing.
+def solve(board, word):
+    have = Counter(ch for row in board for ch in row)
+    if any(have[ch] < n for ch, n in Counter(word).items()):
+        return False
+    R, C = len(board), len(board[0])
+    def go(r, c, i):
+        if i == len(word):
+            return True
+        if r < 0 or c < 0 or r == R or c == C or board[r][c] != word[i]:
+            return False
+        board[r][c] = "#"
+        ok = go(r + 1, c, i + 1) or go(r - 1, c, i + 1) or go(r, c + 1, i + 1) or go(r, c - 1, i + 1)
+        board[r][c] = word[i]
+        return ok
+    return any(go(r, c, 0) for r in range(R) for c in range(C))
+#= [["A","B"],["S","C"]],"ABC" => True
+#= [["A","B"],["S","C"]],"ABA" => False
+#@ palindrome-partitioning :: Cut off every palindrome prefix and solve the rest. :: The cut must cover the whole string at the end. :: sorted
+#> Check each piece :: backtracking :: O(n · 2ⁿ) :: O(n) :: Test the prefix with a reverse.
+def solve(s):
+    out = []
+    def go(i, cur):
+        if i == len(s):
+            out.append(cur)
+        for j in range(i + 1, len(s) + 1):
+            piece = s[i:j]
+            if piece == piece[::-1]:
+                go(j, cur + [piece])
+    go(0, [])
+    return out
+#> Precompute palindromes :: dynamic programming :: O(n · 2ⁿ) :: O(n²) :: A table answers "is s[i..j] a palindrome?" in O(1).
+def solve(s):
+    n = len(s)
+    pal = [[False] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):
+        for j in range(i, n):
+            pal[i][j] = s[i] == s[j] and (j - i < 2 or pal[i + 1][j - 1])
+    out = []
+    def go(i, cur):
+        if i == n:
+            out.append(cur)
+        for j in range(i, n):
+            if pal[i][j]:
+                go(j + 1, cur + [s[i:j + 1]])
+    go(0, [])
+    return out
+#= "aab" => [["a","a","b"],["aa","b"]]
+#= "a" => [["a"]]
+#@ letter-combinations-of-a-phone-number :: One digit = one position with 3 or 4 choices. :: Empty input must return an empty list. :: sorted
+#> Backtracking :: backtracking :: O(n · 4ⁿ) :: O(n) :: Choose a letter for each digit.
+def solve(digits):
+    keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+    out = []
+    def go(i, cur):
+        if i == len(digits):
+            out.append(cur)
+            return
+        for ch in keys[digits[i]]:
+            go(i + 1, cur + ch)
+    if digits:
+        go(0, "")
+    return out
+#> Build level by level :: arrays :: O(n · 4ⁿ) :: O(4ⁿ) :: Extend every partial word by each letter of the next digit.
+def solve(digits):
+    keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+    out = [""] if digits else []
+    for d in digits:
+        out = [w + ch for w in out for ch in keys[d]]
+    return out
+#= "23" => ["ad","ae","af","bd","be","bf","cd","ce","cf"]
+#= "" => []
+#@ powx-n :: x¹⁰ = (x⁵)². Halve the exponent each step. :: Negative n: use 1/x and −n.
+#> Multiply n times :: math :: O(n) :: O(1) :: Too slow when n is two billion.
+def solve(x, n):
+    if n < 0:
+        x, n = 1 / x, -n
+    out = 1
+    for _ in range(n):
+        out *= x
+    return out
+#> Fast power :: recursion :: O(log n) :: O(1) :: Square the base; multiply in when the current bit is 1.
+def solve(x, n):
+    if n < 0:
+        x, n = 1 / x, -n
+    out = 1
+    while n:
+        if n % 2:
+            out *= x
+        x *= x
+        n //= 2
+    return out
+#= 2,10 => 1024
+#= 2,-2 => 0.25
+#@ n-queens :: One queen per row; a column and two diagonals must be free. :: Diagonals are identified by r + c and r − c. :: sorted
+#> Check the board each time :: backtracking :: O(n · n!) :: O(n) :: Compare with every queen already placed.
+def solve(n):
+    out = []
+    def go(cols):
+        r = len(cols)
+        if r == n:
+            out.append(["." * c + "Q" + "." * (n - c - 1) for c in cols])
+            return
+        for c in range(n):
+            if all(c != pc and abs(c - pc) != r - pr for pr, pc in enumerate(cols)):
+                go(cols + [c])
+    go([])
+    return out
+#> Sets for O(1) checks :: backtracking :: O(n!) :: O(n) :: Remember used columns and diagonals.
+def solve(n):
+    out, cols, d1, d2, cur = [], set(), set(), set(), []
+    def go(r):
+        if r == n:
+            out.append(["." * c + "Q" + "." * (n - c - 1) for c in cur])
+            return
+        for c in range(n):
+            if c in cols or r + c in d1 or r - c in d2:
+                continue
+            cols.add(c); d1.add(r + c); d2.add(r - c); cur.append(c)
+            go(r + 1)
+            cols.remove(c); d1.remove(r + c); d2.remove(r - c); cur.pop()
+    go(0)
+    return out
+#= 4 => ["..Q.","Q...","...Q",".Q.."],[".Q..","...Q","Q...","..Q."]
+#= 1 => [["Q"]]
+#T Tries
+#@ implement-trie-prefix-tree :: Words share their common prefixes as one path. :: search needs an end mark; startsWith does not. :: ops
+#> Set of words :: hash set :: O(n · L) prefix :: O(n · L) :: Search is easy, prefix search is slow.
+class Solve:
+    def __init__(self):
+        self.words = set()
+    def insert(self, w):
+        self.words.add(w)
+    def search(self, w):
+        return w in self.words
+    def startsWith(self, p):
+        return any(w.startswith(p) for w in self.words)
+#> Trie of dictionaries :: tries :: O(L) each :: O(total letters) :: The cost depends only on the word's length, not on how many words you hold.
+class Solve:
+    def __init__(self):
+        self.root = {}
+    def insert(self, w):
+        node = self.root
+        for ch in w:
+            node = node.setdefault(ch, {})
+        node["end"] = True
+    def _walk(self, w):
+        node = self.root
+        for ch in w:
+            if ch not in node:
+                return None
+            node = node[ch]
+        return node
+    def search(self, w):
+        node = self._walk(w)
+        return node is not None and "end" in node
+    def startsWith(self, p):
+        return self._walk(p) is not None
+#= [],[("insert","apple"),("search","apple"),("search","app"),("startsWith","app"),("insert","app"),("search","app")] => [None,True,False,True,None,True]
+#@ design-add-and-search-words-data-structure :: A normal trie, but "." must try every child. :: Check the end mark only when the whole word is used. :: ops
+#> Group by length :: hash map :: O(n · L) search :: O(n · L) :: Compare with all words of the same length.
+class Solve:
+    def __init__(self):
+        self.by = defaultdict(list)
+    def addWord(self, w):
+        self.by[len(w)].append(w)
+    def search(self, p):
+        return any(all(a == "." or a == b for a, b in zip(p, w)) for w in self.by[len(p)])
+#> Trie + DFS :: tries :: O(L), or O(26^dots) :: O(total letters) :: Only branches at dots.
+class Solve:
+    def __init__(self):
+        self.root = {}
+    def addWord(self, w):
+        node = self.root
+        for ch in w:
+            node = node.setdefault(ch, {})
+        node["$"] = {}
+    def search(self, p):
+        def go(node, i):
+            if i == len(p):
+                return "$" in node
+            if p[i] == ".":
+                return any(go(node[ch], i + 1) for ch in node if ch != "$")
+            return p[i] in node and go(node[p[i]], i + 1)
+        return go(self.root, 0)
+#= [],[("addWord","bad"),("addWord","dad"),("search","pad"),("search",".ad"),("search","b..")] => [None,None,False,True,True]
+#@ word-search-ii :: Put all words in one trie and walk the board once. :: Remove found words so each is reported once. :: sorted
+#> Word search per word :: backtracking :: O(w · m · n · 3^L) :: O(L) :: Repeats the same walk for shared prefixes.
+def solve(board, words):
+    R, C = len(board), len(board[0])
+    def go(r, c, w, i):
+        if i == len(w):
+            return True
+        if r < 0 or c < 0 or r == R or c == C or board[r][c] != w[i]:
+            return False
+        board[r][c] = "#"
+        ok = go(r + 1, c, w, i + 1) or go(r - 1, c, w, i + 1) or go(r, c + 1, w, i + 1) or go(r, c - 1, w, i + 1)
+        board[r][c] = w[i]
+        return ok
+    return [w for w in words if any(go(r, c, w, 0) for r in range(R) for c in range(C))]
+#> Trie + DFS :: tries :: O(m · n · 3^L) :: O(total letters) :: All words are searched at once, and dead branches are deleted.
+def solve(board, words):
+    trie = {}
+    for w in words:
+        node = trie
+        for ch in w:
+            node = node.setdefault(ch, {})
+        node["$"] = w
+    out, R, C = [], len(board), len(board[0])
+    def go(r, c, node):
+        ch = board[r][c]
+        if ch not in node:
+            return
+        nxt = node[ch]
+        if "$" in nxt:
+            out.append(nxt.pop("$"))
+        board[r][c] = "#"
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= r + a < R and 0 <= c + b < C:
+                go(r + a, c + b, nxt)
+        board[r][c] = ch
+        if not nxt:
+            del node[ch]
+    for r in range(R):
+        for c in range(C):
+            go(r, c, trie)
+    return out
+#= [["o","a"],["h","t"]],["oath","oat","hat"] => ["oat","oath"]
+#= [["a"]],["b"] => []

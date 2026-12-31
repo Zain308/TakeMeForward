@@ -1,0 +1,1149 @@
+#T Arrays & hashing
+#@ contains-duplicate :: Ask "have I seen this before?" and let a set answer in O(1). :: Comparing every pair works but dies on 100,000 numbers.
+#> Brute force :: arrays :: O(n²) :: O(1) :: Compare every pair.
+def solve(nums):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] == nums[j]:
+                return True
+    return False
+#> Sort, check neighbours :: sorting :: O(n log n) :: O(n) :: After sorting, equal values sit next to each other, so one pass is enough.
+def solve(nums):
+    nums = sorted(nums)
+    for i in range(1, len(nums)):
+        if nums[i] == nums[i - 1]:
+            return True
+    return False
+#> Hash set :: arrays :: O(n) :: O(n) :: Remember values in a set. Spend memory to remove the inner loop.
+def solve(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False
+#= [1,2,3,1] => True
+#= [1,2,3] => False
+#@ valid-anagram :: Two strings are anagrams when their letter counts match. :: Forgetting the length check first.
+#> Sort both :: sorting :: O(n log n) :: O(n) :: Same letters sorted give the same string.
+def solve(s, t):
+    return sorted(s) == sorted(t)
+#> Count letters :: arrays :: O(n) :: O(1) :: Count up for s, down for t. At most 26 keys, so memory is constant.
+def solve(s, t):
+    if len(s) != len(t):
+        return False
+    count = {}
+    for a, b in zip(s, t):
+        count[a] = count.get(a, 0) + 1
+        count[b] = count.get(b, 0) - 1
+    return all(v == 0 for v in count.values())
+#= "cat","act" => True
+#= "rat","car" => False
+#= "a","ab" => False
+#@ two-sum :: For each x, the partner must be target − x. Look it up instead of searching. :: Storing x before checking lets a number pair with itself.
+#> Brute force :: arrays :: O(n²) :: O(1) :: Try every pair.
+def solve(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+#> Hash map, one pass :: arrays :: O(n) :: O(n) :: Map value → index of everything already passed. The partner lookup is O(1).
+def solve(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        need = target - x
+        if need in seen:
+            return [seen[need], i]
+        seen[x] = i
+#> Sort + two pointers :: two pointers :: O(n log n) :: O(n) :: Sort (value, index) pairs and squeeze from both ends. Useful when the input is already sorted.
+def solve(nums, target):
+    pairs = sorted((x, i) for i, x in enumerate(nums))
+    l, r = 0, len(pairs) - 1
+    while l < r:
+        total = pairs[l][0] + pairs[r][0]
+        if total == target:
+            return sorted([pairs[l][1], pairs[r][1]])
+        if total < target:
+            l += 1
+        else:
+            r -= 1
+#= [2,11,7,15],9 => [0,2]
+#= [3,3],6 => [0,1]
+#@ group-anagrams :: Give every word a key that is identical for all its anagrams, then bucket by key. :: Lists cannot be dictionary keys; use a tuple or string. :: sortgroups
+#> Sorted word as key :: arrays :: O(n · k log k) :: O(n · k) :: "eat", "tea" and "ate" all sort to "aet".
+def solve(strs):
+    groups = defaultdict(list)
+    for w in strs:
+        groups["".join(sorted(w))].append(w)
+    return list(groups.values())
+#> Letter count as key :: arrays :: O(n · k) :: O(n · k) :: A 26-slot count replaces the sort, removing the log factor.
+def solve(strs):
+    groups = defaultdict(list)
+    for w in strs:
+        count = [0] * 26
+        for ch in w:
+            count[ord(ch) - 97] += 1
+        groups[tuple(count)].append(w)
+    return list(groups.values())
+#= ["eat","tea","tan","ate"] => [["ate","eat","tea"],["tan"]]
+#= [""] => [[""]]
+#@ top-k-frequent-elements :: Count, then find the k largest counts without fully sorting. :: Bucket index is the count, and counts go up to n, so you need n + 1 buckets. :: sorted
+#> Count + sort :: arrays :: O(n log n) :: O(n) :: Sort the distinct values by count.
+def solve(nums, k):
+    count = Counter(nums)
+    return sorted(count, key=lambda x: -count[x])[:k]
+#> Bucket sort :: arrays :: O(n) :: O(n) :: A count can never exceed n, so index buckets by count and read from the top.
+def solve(nums, k):
+    count = Counter(nums)
+    buckets = [[] for _ in range(len(nums) + 1)]
+    for x, c in count.items():
+        buckets[c].append(x)
+    out = []
+    for c in range(len(buckets) - 1, 0, -1):
+        out.extend(buckets[c])
+        if len(out) >= k:
+            return out[:k]
+#> Heap of size k :: heap :: O(n log k) :: O(n) :: Keep only the best k. Best when k is tiny and data is streaming.
+def solve(nums, k):
+    count = Counter(nums)
+    heap = []
+    for x, c in count.items():
+        heapq.heappush(heap, (c, x))
+        if len(heap) > k:
+            heapq.heappop(heap)
+    return [x for c, x in heap]
+#= [1,1,1,2,2,3],2 => [1,2]
+#= [4],1 => [4]
+#@ product-of-array-except-self :: answer[i] = (product of everything left) × (product of everything right). :: Division breaks as soon as there is a zero.
+#> Brute force :: arrays :: O(n²) :: O(1) extra :: Multiply all others for each index.
+def solve(nums):
+    out = []
+    for i in range(len(nums)):
+        p = 1
+        for j in range(len(nums)):
+            if i != j:
+                p *= nums[j]
+        out.append(p)
+    return out
+#> Prefix and suffix :: arrays :: O(n) :: O(1) extra :: Fill left products going right, then multiply in right products going left.
+def solve(nums):
+    out = [1] * len(nums)
+    left = 1
+    for i in range(len(nums)):
+        out[i] = left
+        left *= nums[i]
+    right = 1
+    for i in range(len(nums) - 1, -1, -1):
+        out[i] *= right
+        right *= nums[i]
+    return out
+#= [1,2,3,4] => [24,12,8,6]
+#= [0,2,3] => [6,0,0]
+#@ valid-sudoku :: Each digit may appear once per row, column and 3×3 box. Box id is (r // 3, c // 3). :: You only check what is filled in, you do not solve the board.
+#> Check rows, columns, boxes separately :: arrays :: O(81) :: O(9) :: Three clear passes with one helper.
+def solve(board):
+    def ok(cells):
+        cells = [x for x in cells if x != "."]
+        return len(cells) == len(set(cells))
+    for i in range(9):
+        if not ok(board[i]):
+            return False
+        if not ok([board[r][i] for r in range(9)]):
+            return False
+    for r in range(0, 9, 3):
+        for c in range(0, 9, 3):
+            if not ok([board[r + i][c + j] for i in range(3) for j in range(3)]):
+                return False
+    return True
+#> One pass with sets :: arrays :: O(81) :: O(81) :: Store three facts per digit in one set; a repeat means invalid.
+def solve(board):
+    seen = set()
+    for r in range(9):
+        for c in range(9):
+            v = board[r][c]
+            if v == ".":
+                continue
+            facts = [("row", r, v), ("col", c, v), ("box", r // 3, c // 3, v)]
+            for f in facts:
+                if f in seen:
+                    return False
+                seen.add(f)
+    return True
+#= [list("5...5....")]+[["."]*9 for _ in range(8)] => False
+#= [list("53..7....")]+[["."]*9 for _ in range(8)] => True
+#@ longest-consecutive-sequence :: Only start counting at x when x − 1 is missing. :: Without the "is this a start?" check it silently becomes O(n²).
+#> Sort :: sorting :: O(n log n) :: O(n) :: Walk sorted unique values and count runs.
+def solve(nums):
+    best = run = 0
+    prev = None
+    for x in sorted(set(nums)):
+        run = run + 1 if prev is not None and x == prev + 1 else 1
+        best = max(best, run)
+        prev = x
+    return best
+#> Hash set, count from starts :: arrays :: O(n) :: O(n) :: Every number is visited at most twice, so the nested loop is still linear.
+def solve(nums):
+    s = set(nums)
+    best = 0
+    for x in s:
+        if x - 1 not in s:
+            length = 1
+            while x + length in s:
+                length += 1
+            best = max(best, length)
+    return best
+#= [100,4,200,1,3,2] => 4
+#= [] => 0
+#T Two pointers
+#@ valid-palindrome :: Compare the outside characters and walk inward. :: Skipping symbols must also check l < r or you run off the string.
+#> Clean and reverse :: strings :: O(n) :: O(n) :: Build a cleaned copy and compare it with its reverse.
+def solve(s):
+    t = [c.lower() for c in s if c.isalnum()]
+    return t == t[::-1]
+#> Two pointers :: two pointers :: O(n) :: O(1) :: No copy needed: skip symbols in place.
+def solve(s):
+    l, r = 0, len(s) - 1
+    while l < r:
+        while l < r and not s[l].isalnum():
+            l += 1
+        while l < r and not s[r].isalnum():
+            r -= 1
+        if s[l].lower() != s[r].lower():
+            return False
+        l, r = l + 1, r - 1
+    return True
+#= "No, on!" => True
+#= "race a car" => False
+#@ two-sum-ii-input-array-is-sorted :: Sorted input: too small → move left up, too big → move right down. :: The answer is 1-indexed.
+#> Binary search the partner :: binary search :: O(n log n) :: O(1) :: For each number, binary search target − x to its right.
+def solve(nums, target):
+    for i, x in enumerate(nums):
+        j = bisect_left(nums, target - x, i + 1)
+        if j < len(nums) and nums[j] == target - x:
+            return [i + 1, j + 1]
+#> Two pointers :: two pointers :: O(n) :: O(1) :: Each step safely discards one number for good.
+def solve(nums, target):
+    l, r = 0, len(nums) - 1
+    while l < r:
+        total = nums[l] + nums[r]
+        if total == target:
+            return [l + 1, r + 1]
+        if total < target:
+            l += 1
+        else:
+            r -= 1
+#= [1,3,4,6,9],10 => [1,5]
+#= [2,7,11,15],9 => [1,2]
+#@ 3sum :: Sort, fix one number, then run two-sum with two pointers on the rest. :: Skip duplicates at all three positions. :: sortgroups
+#> Fix one + hash set :: arrays :: O(n²) :: O(n) :: Two-sum with a set inside a loop, and a set of results to remove repeats.
+def solve(nums):
+    nums.sort()
+    out = set()
+    for i in range(len(nums)):
+        seen = set()
+        for j in range(i + 1, len(nums)):
+            need = -nums[i] - nums[j]
+            if need in seen:
+                out.add((nums[i], need, nums[j]))
+            seen.add(nums[j])
+    return [list(t) for t in out]
+#> Sort + two pointers :: two pointers :: O(n²) :: O(1) extra :: Same time, but no sets: sorted order makes skipping duplicates easy.
+def solve(nums):
+    nums.sort()
+    out = []
+    for i in range(len(nums) - 2):
+        if nums[i] > 0:
+            break
+        if i and nums[i] == nums[i - 1]:
+            continue
+        l, r = i + 1, len(nums) - 1
+        while l < r:
+            total = nums[i] + nums[l] + nums[r]
+            if total < 0:
+                l += 1
+            elif total > 0:
+                r -= 1
+            else:
+                out.append([nums[i], nums[l], nums[r]])
+                l += 1
+                while l < r and nums[l] == nums[l - 1]:
+                    l += 1
+    return out
+#= [-1,0,1,2,-1] => [[-1,-1,2],[-1,0,1]]
+#= [0,0,0,0] => [[0,0,0]]
+#@ container-with-most-water :: The shorter wall limits the area, so only moving the shorter wall can help. :: Moving the taller wall can never improve the answer.
+#> Brute force :: arrays :: O(n²) :: O(1) :: Try every pair of walls.
+def solve(h):
+    best = 0
+    for i in range(len(h)):
+        for j in range(i + 1, len(h)):
+            best = max(best, (j - i) * min(h[i], h[j]))
+    return best
+#> Two pointers :: two pointers :: O(n) :: O(1) :: Start widest, drop the shorter wall each step.
+def solve(h):
+    l, r = 0, len(h) - 1
+    best = 0
+    while l < r:
+        best = max(best, (r - l) * min(h[l], h[r]))
+        if h[l] < h[r]:
+            l += 1
+        else:
+            r -= 1
+    return best
+#= [1,8,6,2,5,7] => 28
+#= [1,1] => 1
+#@ trapping-rain-water :: Water above i = min(highest left, highest right) − height[i]. :: Move the side with the smaller maximum; that side's water is already decided.
+#> Prefix and suffix maximums :: arrays :: O(n) :: O(n) :: Precompute both maximums for every bar.
+def solve(h):
+    n = len(h)
+    left, right = h[:], h[:]
+    for i in range(1, n):
+        left[i] = max(left[i - 1], h[i])
+    for i in range(n - 2, -1, -1):
+        right[i] = max(right[i + 1], h[i])
+    return sum(min(left[i], right[i]) - h[i] for i in range(n))
+#> Two pointers :: two pointers :: O(n) :: O(1) :: You only need the running maximum on each side, not whole arrays.
+def solve(h):
+    l, r = 0, len(h) - 1
+    lmax = rmax = water = 0
+    while l < r:
+        lmax, rmax = max(lmax, h[l]), max(rmax, h[r])
+        if lmax < rmax:
+            water += lmax - h[l]
+            l += 1
+        else:
+            water += rmax - h[r]
+            r -= 1
+    return water
+#> Monotonic stack :: stack :: O(n) :: O(n) :: Fill water layer by layer whenever a taller bar closes a pit.
+def solve(h):
+    stack, water = [], 0
+    for i, x in enumerate(h):
+        while stack and h[stack[-1]] < x:
+            floor = h[stack.pop()]
+            if not stack:
+                break
+            width = i - stack[-1] - 1
+            water += width * (min(h[stack[-1]], x) - floor)
+        stack.append(i)
+    return water
+#= [3,0,2,0,4] => 7
+#= [4,2,0,3,2,5] => 9
+#@ find-the-duplicate-number :: Treat nums[i] as "next node": the duplicate is where a cycle begins. :: You may not modify the array or use extra space in the optimal version.
+#> Hash set :: arrays :: O(n) :: O(n) :: Remember what you saw.
+def solve(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return x
+        seen.add(x)
+#> Floyd's cycle detection :: two pointers :: O(n) :: O(1) :: Slow and fast meet inside the cycle; a second walk from the start meets at its entrance.
+def solve(nums):
+    slow = fast = 0
+    while True:
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+        if slow == fast:
+            break
+    start = 0
+    while start != slow:
+        start = nums[start]
+        slow = nums[slow]
+    return slow
+#= [1,3,4,2,2] => 2
+#= [3,1,3,4,2] => 3
+#T Sliding window
+#@ best-time-to-buy-and-sell-stock :: Best profit today = today's price − cheapest price so far. :: You must buy before you sell, so never use a later minimum.
+#> Brute force :: arrays :: O(n²) :: O(1) :: Try every buy and sell day.
+def solve(prices):
+    best = 0
+    for i in range(len(prices)):
+        for j in range(i + 1, len(prices)):
+            best = max(best, prices[j] - prices[i])
+    return best
+#> Track the cheapest day :: sliding window :: O(n) :: O(1) :: The window's left edge jumps to every new minimum.
+def solve(prices):
+    low, best = prices[0], 0
+    for p in prices:
+        low = min(low, p)
+        best = max(best, p - low)
+    return best
+#= [7,1,5,3,6,4] => 5
+#= [5,4,3] => 0
+#@ longest-substring-without-repeating-characters :: Grow right; when a letter repeats, move left past its previous position. :: left must never move backwards, hence the max().
+#> Window with a set :: sliding window :: O(n) :: O(k) :: Shrink from the left until the repeat is gone.
+def solve(s):
+    window, l, best = set(), 0, 0
+    for r, ch in enumerate(s):
+        while ch in window:
+            window.remove(s[l])
+            l += 1
+        window.add(ch)
+        best = max(best, r - l + 1)
+    return best
+#> Jump with last index :: sliding window :: O(n) :: O(k) :: Store the last index of each letter and jump left directly instead of stepping.
+def solve(s):
+    last, l, best = {}, 0, 0
+    for r, ch in enumerate(s):
+        if ch in last:
+            l = max(l, last[ch] + 1)
+        last[ch] = r
+        best = max(best, r - l + 1)
+    return best
+#= "abcab" => 3
+#= "abba" => 2
+#= "" => 0
+#@ longest-repeating-character-replacement :: A window is valid when length − (count of most common letter) ≤ k. :: maxf never needs to decrease; only a bigger maxf can improve the answer.
+#> Recount every window :: sliding window :: O(26 · n) :: O(26) :: Take max(count) each step.
+def solve(s, k):
+    count, l, best = Counter(), 0, 0
+    for r, ch in enumerate(s):
+        count[ch] += 1
+        while (r - l + 1) - max(count.values()) > k:
+            count[s[l]] -= 1
+            l += 1
+        best = max(best, r - l + 1)
+    return best
+#> Keep the best frequency :: sliding window :: O(n) :: O(26) :: Keep the highest frequency ever seen, dropping the 26-letter scan.
+def solve(s, k):
+    count, l, maxf = {}, 0, 0
+    for r, ch in enumerate(s):
+        count[ch] = count.get(ch, 0) + 1
+        maxf = max(maxf, count[ch])
+        if (r - l + 1) - maxf > k:
+            count[s[l]] -= 1
+            l += 1
+    return len(s) - l
+#= "AABAB",1 => 4
+#= "ABAB",2 => 4
+#@ permutation-in-string :: A permutation has the same letter counts, so slide a window of len(s1). :: Compare counts, never generate permutations.
+#> Compare counts each step :: sliding window :: O(26 · n) :: O(26) :: Add the new letter, drop the old one, compare.
+def solve(s1, s2):
+    k = len(s1)
+    need, have = Counter(s1), Counter()
+    for r, ch in enumerate(s2):
+        have[ch] += 1
+        if r >= k:
+            out = s2[r - k]
+            have[out] -= 1
+            if have[out] == 0:
+                del have[out]
+        if have == need:
+            return True
+    return False
+#> Shrink on excess :: sliding window :: O(n) :: O(26) :: Spend from a budget; when a letter goes negative, shrink until it is fixed.
+def solve(s1, s2):
+    budget = Counter(s1)
+    l = 0
+    for r, ch in enumerate(s2):
+        budget[ch] -= 1
+        while budget[ch] < 0:
+            budget[s2[l]] += 1
+            l += 1
+        if r - l + 1 == len(s1):
+            return True
+    return False
+#= "ab","eidba" => True
+#= "ab","eidboaoo" => False
+#@ minimum-window-substring :: Expand until the window has everything, then shrink while it still does. :: Track how many letters are still missing so validity is an O(1) check.
+#> Compare counters :: sliding window :: O(52 · n) :: O(52) :: Check all needed letters each time.
+def solve(s, t):
+    need, have = Counter(t), Counter()
+    l, best = 0, ""
+    for r, ch in enumerate(s):
+        have[ch] += 1
+        while all(have[c] >= need[c] for c in need):
+            if not best or r - l + 1 < len(best):
+                best = s[l:r + 1]
+            have[s[l]] -= 1
+            l += 1
+    return best
+#> One "missing" counter :: sliding window :: O(n) :: O(52) :: A single number says whether the window is complete.
+def solve(s, t):
+    need = Counter(t)
+    missing = len(t)
+    l, best = 0, (inf, 0, 0)
+    for r, ch in enumerate(s):
+        if need[ch] > 0:
+            missing -= 1
+        need[ch] -= 1
+        while missing == 0:
+            best = min(best, (r - l + 1, l, r + 1))
+            need[s[l]] += 1
+            if need[s[l]] > 0:
+                missing += 1
+            l += 1
+    return s[best[1]:best[2]]
+#= "ADOBECBANC","ABC" => "CBA"
+#= "ADOBECODEBANC","ABC" => "BANC"
+#= "a","aa" => ""
+#@ sliding-window-maximum :: Keep a deque of useful indexes with decreasing values; the front is the maximum. :: Store indexes, not values, so you know when the front expires.
+#> Heap with lazy deletion :: heap :: O(n log n) :: O(n) :: Pop the top only when it has left the window.
+def solve(nums, k):
+    heap, out = [], []
+    for i, x in enumerate(nums):
+        heapq.heappush(heap, (-x, i))
+        if i >= k - 1:
+            while heap[0][1] <= i - k:
+                heapq.heappop(heap)
+            out.append(-heap[0][0])
+    return out
+#> Monotonic deque :: sliding window :: O(n) :: O(k) :: A smaller older value can never be the maximum again, so throw it away.
+def solve(nums, k):
+    q, out = deque(), []
+    for i, x in enumerate(nums):
+        while q and nums[q[-1]] <= x:
+            q.pop()
+        q.append(i)
+        if q[0] == i - k:
+            q.popleft()
+        if i >= k - 1:
+            out.append(nums[q[0]])
+    return out
+#= [1,3,-1,-3,5,3],3 => [3,3,5,5]
+#= [1],1 => [1]
+#T Stack & monotonic stack
+#@ valid-parentheses :: The most recent open bracket must close first: that is a stack. :: An empty stack on a closing bracket is invalid, and leftovers at the end are too.
+#> Keep deleting pairs :: strings :: O(n²) :: O(n) :: Remove (), [], {} until nothing changes.
+def solve(s):
+    prev = None
+    while s != prev:
+        prev = s
+        s = s.replace("()", "").replace("[]", "").replace("{}", "")
+    return s == ""
+#> Stack :: stack :: O(n) :: O(n) :: Push opens, match closes against the top.
+def solve(s):
+    pair = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in s:
+        if ch in pair:
+            if not stack or stack.pop() != pair[ch]:
+                return False
+        else:
+            stack.append(ch)
+    return not stack
+#= "([]{})" => True
+#= "([)]" => False
+#= "]" => False
+#@ min-stack :: Store the minimum at each height, so popping restores the old minimum automatically. :: A single min variable cannot be undone after a pop. :: ops
+#> Two stacks :: stack :: O(1) each :: O(n) :: A second stack holds the minimum so far.
+class Solve:
+    def __init__(self):
+        self.stack, self.mins = [], []
+    def push(self, x):
+        self.stack.append(x)
+        self.mins.append(min(x, self.mins[-1] if self.mins else x))
+    def pop(self):
+        self.stack.pop()
+        self.mins.pop()
+    def top(self):
+        return self.stack[-1]
+    def getMin(self):
+        return self.mins[-1]
+#> One stack of pairs :: stack :: O(1) each :: O(n) :: Same idea, one structure: (value, minimum so far).
+class Solve:
+    def __init__(self):
+        self.stack = []
+    def push(self, x):
+        low = min(x, self.stack[-1][1]) if self.stack else x
+        self.stack.append((x, low))
+    def pop(self):
+        self.stack.pop()
+    def top(self):
+        return self.stack[-1][0]
+    def getMin(self):
+        return self.stack[-1][1]
+#= [],[("push",-2),("push",0),("push",-3),("getMin",),("pop",),("top",),("getMin",)] => [None,None,None,-3,None,0,-2]
+#@ evaluate-reverse-polish-notation :: An operator always applies to the last two numbers. :: Order matters for − and ÷, and division truncates toward zero, so use int(a / b).
+#> Stack :: stack :: O(n) :: O(n) :: Push numbers; pop two on an operator and push the result.
+def solve(tokens):
+    stack = []
+    for t in tokens:
+        if t in "+-*/":
+            b, a = stack.pop(), stack.pop()
+            if t == "+": stack.append(a + b)
+            elif t == "-": stack.append(a - b)
+            elif t == "*": stack.append(a * b)
+            else: stack.append(int(a / b))
+        else:
+            stack.append(int(t))
+    return stack[0]
+#> Recursion from the end :: recursion :: O(n) :: O(n) :: Read right to left: an operator asks for its right, then left value.
+def solve(tokens):
+    def value():
+        t = tokens.pop()
+        if t not in "+-*/":
+            return int(t)
+        b = value()
+        a = value()
+        return {"+": a + b, "-": a - b, "*": a * b, "/": int(a / b) if b else 0}[t]
+    return value()
+#= ["4","13","5","/","+"] => 6
+#= ["2","1","+","3","*"] => 9
+#@ daily-temperatures :: Keep a stack of days still waiting for a warmer day. :: Store indexes, because the answer is a distance.
+#> Brute force :: arrays :: O(n²) :: O(1) :: Look ahead from every day.
+def solve(t):
+    out = [0] * len(t)
+    for i in range(len(t)):
+        for j in range(i + 1, len(t)):
+            if t[j] > t[i]:
+                out[i] = j - i
+                break
+    return out
+#> Monotonic stack :: stack :: O(n) :: O(n) :: Each day is pushed once and popped once, when its answer arrives.
+def solve(t):
+    out, stack = [0] * len(t), []
+    for i, x in enumerate(t):
+        while stack and t[stack[-1]] < x:
+            j = stack.pop()
+            out[j] = i - j
+        stack.append(i)
+    return out
+#= [73,74,75,71,69,72,76] => [1,1,4,2,1,1,0]
+#= [30,20] => [0,0]
+#@ car-fleet :: Sort by position from the front; a car that would arrive sooner than the fleet ahead joins it. :: Compare arrival times, not speeds.
+#> Stack of arrival times :: stack :: O(n log n) :: O(n) :: Pop a car that catches the one ahead.
+def solve(target, position, speed):
+    stack = []
+    for p, s in sorted(zip(position, speed), reverse=True):
+        stack.append((target - p) / s)
+        if len(stack) >= 2 and stack[-1] <= stack[-2]:
+            stack.pop()
+    return len(stack)
+#> Only the slowest time :: greedy :: O(n log n) :: O(1) extra :: Only the last fleet's time matters, so the stack becomes one variable.
+def solve(target, position, speed):
+    fleets, slowest = 0, 0
+    for p, s in sorted(zip(position, speed), reverse=True):
+        time = (target - p) / s
+        if time > slowest:
+            fleets += 1
+            slowest = time
+    return fleets
+#= 12,[10,8,0,5,3],[2,4,1,1,3] => 3
+#= 10,[3],[3] => 1
+#@ generate-parentheses :: Add "(" while you have some left; add ")" only when it closes something. :: The two rules (open < n, close < open) are the entire pruning. :: sorted
+#> Backtracking :: backtracking :: O(4ⁿ / √n) :: O(n) :: Build one character at a time, never creating an invalid prefix.
+def solve(n):
+    out = []
+    def build(cur, opened, closed):
+        if len(cur) == 2 * n:
+            out.append(cur)
+            return
+        if opened < n:
+            build(cur + "(", opened + 1, closed)
+        if closed < opened:
+            build(cur + ")", opened, closed + 1)
+    build("", 0, 0)
+    return out
+#> Dynamic programming :: dynamic programming :: O(4ⁿ / √n) :: O(4ⁿ / √n) :: Every answer looks like ( A ) B with sizes adding to n − 1.
+def solve(n):
+    dp = [[""]]
+    for size in range(1, n + 1):
+        cur = []
+        for a in range(size):
+            for x in dp[a]:
+                for y in dp[size - 1 - a]:
+                    cur.append("(" + x + ")" + y)
+        dp.append(cur)
+    return dp[n]
+#= 2 => ["(())","()()"]
+#= 3 => ["((()))","(()())","(())()","()(())","()()()"]
+#@ largest-rectangle-in-histogram :: Each bar extends until a shorter bar on both sides. A rising stack finds both ends. :: Flush the stack at the end; a sentinel 0 does it for you.
+#> Expand from every bar :: arrays :: O(n²) :: O(1) :: Take each start and track the minimum height to the right.
+def solve(h):
+    best = 0
+    for i in range(len(h)):
+        low = h[i]
+        for j in range(i, len(h)):
+            low = min(low, h[j])
+            best = max(best, low * (j - i + 1))
+    return best
+#> Monotonic stack :: stack :: O(n) :: O(n) :: When a shorter bar arrives, every taller bar on the stack is finished.
+def solve(h):
+    stack, best = [], 0
+    for i, x in enumerate(h + [0]):
+        while stack and h[stack[-1]] >= x:
+            height = h[stack.pop()]
+            left = stack[-1] if stack else -1
+            best = max(best, height * (i - left - 1))
+        stack.append(i)
+    return best
+#= [2,1,5,6,2,3] => 10
+#= [2,4] => 4
+#T Binary search
+#@ binary-search :: Look at the middle and throw away the half that cannot contain the target. :: Use l <= r with mid ± 1, or you loop forever.
+#> Linear scan :: arrays :: O(n) :: O(1) :: Ignores that the list is sorted.
+def solve(nums, target):
+    for i, x in enumerate(nums):
+        if x == target:
+            return i
+    return -1
+#> Binary search :: binary search :: O(log n) :: O(1) :: Halve the range each step.
+def solve(nums, target):
+    l, r = 0, len(nums) - 1
+    while l <= r:
+        mid = (l + r) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            l = mid + 1
+        else:
+            r = mid - 1
+    return -1
+#= [-1,0,3,5,9,12],9 => 4
+#= [1,3],2 => -1
+#@ search-a-2d-matrix :: Rows continue each other, so treat the grid as one sorted list: row = i // cols, col = i % cols. :: Divide by the number of columns, not rows.
+#> Staircase from the corner :: arrays :: O(m + n) :: O(1) :: Start top right: too big → left, too small → down.
+def solve(m, target):
+    r, c = 0, len(m[0]) - 1
+    while r < len(m) and c >= 0:
+        if m[r][c] == target:
+            return True
+        if m[r][c] > target:
+            c -= 1
+        else:
+            r += 1
+    return False
+#> Binary search as one list :: binary search :: O(log(m · n)) :: O(1) :: One normal binary search with an index conversion.
+def solve(m, target):
+    cols = len(m[0])
+    l, r = 0, len(m) * cols - 1
+    while l <= r:
+        mid = (l + r) // 2
+        x = m[mid // cols][mid % cols]
+        if x == target:
+            return True
+        if x < target:
+            l = mid + 1
+        else:
+            r = mid - 1
+    return False
+#= [[1,3,5,7],[10,11,16,20]],16 => True
+#= [[1]],2 => False
+#@ koko-eating-bananas :: Binary search the answer: if speed k works, every faster speed works too. :: Hours per pile round up: (p + k − 1) // k.
+#> Try every speed :: arrays :: O(n · max) :: O(1) :: Test 1, 2, 3 … until one works.
+def solve(piles, h):
+    k = 1
+    while sum((p + k - 1) // k for p in piles) > h:
+        k += 1
+    return k
+#> Binary search the speed :: binary search :: O(n log max) :: O(1) :: The answers look like no no no yes yes; find the first yes.
+def solve(piles, h):
+    l, r = 1, max(piles)
+    while l < r:
+        k = (l + r) // 2
+        hours = sum((p + k - 1) // k for p in piles)
+        if hours <= h:
+            r = k
+        else:
+            l = k + 1
+    return l
+#= [3,6,7,11],8 => 4
+#= [5],1 => 5
+#@ find-minimum-in-rotated-sorted-array :: Compare the middle with the right end to know which half holds the drop. :: Compare with nums[r], not nums[l], to handle the unrotated case.
+#> Linear scan :: arrays :: O(n) :: O(1) :: Find where the order breaks.
+def solve(nums):
+    for i in range(1, len(nums)):
+        if nums[i] < nums[i - 1]:
+            return nums[i]
+    return nums[0]
+#> Binary search :: binary search :: O(log n) :: O(1) :: If mid is bigger than the right end, the minimum is to the right.
+def solve(nums):
+    l, r = 0, len(nums) - 1
+    while l < r:
+        mid = (l + r) // 2
+        if nums[mid] > nums[r]:
+            l = mid + 1
+        else:
+            r = mid
+    return nums[l]
+#= [4,5,6,7,0,1,2] => 0
+#= [1,2,3] => 1
+#@ search-in-rotated-sorted-array :: At least one half is always sorted. Check whether the target lies inside that half. :: Mind the ≤ on the sorted half's edges.
+#> Find pivot, then search :: binary search :: O(log n) :: O(1) :: Find the minimum's index, then binary search with shifted indexes.
+def solve(nums, target):
+    n = len(nums)
+    l, r = 0, n - 1
+    while l < r:
+        mid = (l + r) // 2
+        if nums[mid] > nums[r]:
+            l = mid + 1
+        else:
+            r = mid
+    pivot, l, r = l, 0, n - 1
+    while l <= r:
+        mid = (l + r) // 2
+        real = (mid + pivot) % n
+        if nums[real] == target:
+            return real
+        if nums[real] < target:
+            l = mid + 1
+        else:
+            r = mid - 1
+    return -1
+#> One pass :: binary search :: O(log n) :: O(1) :: Decide the sorted half and the target's half together.
+def solve(nums, target):
+    l, r = 0, len(nums) - 1
+    while l <= r:
+        mid = (l + r) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[l] <= nums[mid]:
+            if nums[l] <= target < nums[mid]:
+                r = mid - 1
+            else:
+                l = mid + 1
+        else:
+            if nums[mid] < target <= nums[r]:
+                l = mid + 1
+            else:
+                r = mid - 1
+    return -1
+#= [4,5,6,7,0,1,2],0 => 4
+#= [1],0 => -1
+#@ time-based-key-value-store :: Timestamps arrive in increasing order, so each key's list is already sorted. :: You want the last time ≤ t: bisect_right minus one. :: ops
+#> Scan backwards :: hash map :: O(n) get :: O(n) :: Walk from the newest value.
+class Solve:
+    def __init__(self):
+        self.store = defaultdict(list)
+    def set(self, key, value, t):
+        self.store[key].append((t, value))
+    def get(self, key, t):
+        for time, value in reversed(self.store[key]):
+            if time <= t:
+                return value
+        return ""
+#> Binary search :: binary search :: O(log n) get :: O(n) :: Sorted timestamps allow bisect.
+class Solve:
+    def __init__(self):
+        self.times, self.values = defaultdict(list), defaultdict(list)
+    def set(self, key, value, t):
+        self.times[key].append(t)
+        self.values[key].append(value)
+    def get(self, key, t):
+        i = bisect_right(self.times[key], t)
+        return self.values[key][i - 1] if i else ""
+#= [],[("set","a","x",1),("get","a",1),("get","a",3),("set","a","y",4),("get","a",4),("get","a",0)] => [None,"x","x",None,"y",""]
+#@ median-of-two-sorted-arrays :: Cut both arrays so the left side has half the elements and max(left) ≤ min(right). :: Binary search the shorter array and use ±infinity at the edges.
+#> Merge until the middle :: two pointers :: O(m + n) :: O(1) :: Walk both arrays only as far as the middle.
+def solve(a, b):
+    n = len(a) + len(b)
+    i = j = 0
+    prev = cur = 0
+    for _ in range(n // 2 + 1):
+        prev = cur
+        if j == len(b) or (i < len(a) and a[i] <= b[j]):
+            cur = a[i]
+            i += 1
+        else:
+            cur = b[j]
+            j += 1
+    return cur if n % 2 else (prev + cur) / 2
+#> Binary search the cut :: binary search :: O(log min(m, n)) :: O(1) :: Choosing the cut in a fixes the cut in b, so search only one position.
+def solve(a, b):
+    if len(a) > len(b):
+        a, b = b, a
+    half = (len(a) + len(b) + 1) // 2
+    l, r = 0, len(a)
+    while True:
+        i = (l + r) // 2
+        j = half - i
+        al = a[i - 1] if i else -inf
+        ar = a[i] if i < len(a) else inf
+        bl = b[j - 1] if j else -inf
+        br = b[j] if j < len(b) else inf
+        if al <= br and bl <= ar:
+            if (len(a) + len(b)) % 2:
+                return max(al, bl)
+            return (max(al, bl) + min(ar, br)) / 2
+        if al > br:
+            r = i - 1
+        else:
+            l = i + 1
+#= [1,3],[2,4,5] => 3
+#= [1,2],[3,4] => 2.5
+#T Linked list
+#@ reverse-linked-list :: Save next, flip the arrow, step forward. :: Lose "next" before saving it and the rest of the list is gone.
+#> Recursive :: recursion :: O(n) :: O(n) :: Reverse the rest first, then hook yourself on its end.
+def solve(head):
+    if not head or not head.next:
+        return head
+    new = solve(head.next)
+    head.next.next = head
+    head.next = None
+    return new
+#> Iterative :: linked list :: O(n) :: O(1) :: Three pointers, no call stack.
+def solve(head):
+    prev, cur = None, head
+    while cur:
+        nxt = cur.next
+        cur.next = prev
+        prev, cur = cur, nxt
+    return prev
+#= L(1,2,3) => [3,2,1]
+#= L() => []
+#@ merge-two-sorted-lists :: Use a dummy head and always attach the smaller node. :: Attach the leftover list at the end.
+#> Recursive :: recursion :: O(m + n) :: O(m + n) :: The smaller head is first; the rest is the same problem.
+def solve(a, b):
+    if not a or not b:
+        return a or b
+    if a.val <= b.val:
+        a.next = solve(a.next, b)
+        return a
+    b.next = solve(a, b.next)
+    return b
+#> Dummy node :: linked list :: O(m + n) :: O(1) :: The dummy removes the special case for the first node.
+def solve(a, b):
+    dummy = tail = ListNode()
+    while a and b:
+        if a.val <= b.val:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next
+#= L(1,2,4),L(1,3) => [1,1,2,3,4]
+#= L(),L(0) => [0]
+#@ linked-list-cycle :: A fast runner laps a slow runner only on a circular track. :: Check fast and fast.next before jumping two steps.
+#> Hash set of nodes :: hash set :: O(n) :: O(n) :: Seeing the same node again means a cycle.
+def solve(head):
+    seen = set()
+    while head:
+        if id(head) in seen:
+            return True
+        seen.add(id(head))
+        head = head.next
+    return False
+#> Fast and slow :: linked list :: O(n) :: O(1) :: Two pointers instead of a set.
+def solve(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+        if slow is fast:
+            return True
+    return False
+#= cyc(L(3,2,0,-4),1) => True
+#= L(1,2) => False
+#@ reorder-list :: Find the middle, reverse the second half, weave the halves together. :: Cut the first half's end or you create a cycle. :: inplace
+#> Store nodes in an array :: arrays :: O(n) :: O(n) :: With random access, take from both ends.
+def solve(head):
+    nodes = []
+    while head:
+        nodes.append(head)
+        head = head.next
+    l, r = 0, len(nodes) - 1
+    while l < r:
+        nodes[l].next = nodes[r]
+        l += 1
+        if l == r:
+            break
+        nodes[r].next = nodes[l]
+        r -= 1
+    nodes[l].next = None
+#> Middle, reverse, weave :: linked list :: O(n) :: O(1) :: Three small known problems joined together.
+def solve(head):
+    slow = fast = head
+    while fast.next and fast.next.next:
+        slow, fast = slow.next, fast.next.next
+    second, slow.next = slow.next, None
+    prev = None
+    while second:
+        second.next, prev, second = prev, second, second.next
+    first = head
+    while prev:
+        a, b = first.next, prev.next
+        first.next, prev.next = prev, a
+        first, prev = a, b
+#= L(1,2,3,4,5) => [1,5,2,4,3]
+#= L(1,2) => [1,2]
+#@ remove-nth-node-from-end-of-list :: Keep two pointers n apart; when the first ends, the second is at the target. :: A dummy head handles removing the first node.
+#> Count, then remove :: linked list :: O(n) :: O(1) :: Two passes: length first, then walk length − n.
+def solve(head, n):
+    size, cur = 0, head
+    while cur:
+        size, cur = size + 1, cur.next
+    dummy = cur = ListNode(0, head)
+    for _ in range(size - n):
+        cur = cur.next
+    cur.next = cur.next.next
+    return dummy.next
+#> One pass with a gap :: linked list :: O(n) :: O(1) :: The fixed gap replaces counting.
+def solve(head, n):
+    dummy = slow = ListNode(0, head)
+    fast = head
+    for _ in range(n):
+        fast = fast.next
+    while fast:
+        slow, fast = slow.next, fast.next
+    slow.next = slow.next.next
+    return dummy.next
+#= L(1,2,3,4,5),2 => [1,2,3,5]
+#= L(1),1 => []
+#@ copy-list-with-random-pointer :: Map each old node to its copy, then connect copies through the map. :: random can point to a node you have not copied yet, so create all copies first. :: rand
+#> Hash map :: hash map :: O(n) :: O(n) :: Pass one creates, pass two connects.
+def solve(head):
+    copy = {None: None}
+    cur = head
+    while cur:
+        copy[cur] = Node(cur.val)
+        cur = cur.next
+    cur = head
+    while cur:
+        copy[cur].next = copy[cur.next]
+        copy[cur].random = copy[cur.random]
+        cur = cur.next
+    return copy[head]
+#> Interleave the copies :: linked list :: O(n) :: O(1) extra :: Put each copy right after its original, so "next" acts as the map.
+def solve(head):
+    cur = head
+    while cur:
+        cur.next = Node(cur.val, cur.next)
+        cur = cur.next.next
+    cur = head
+    while cur:
+        if cur.random:
+            cur.next.random = cur.random.next
+        cur = cur.next.next
+    dummy = tail = Node(0)
+    cur = head
+    while cur:
+        tail.next = tail = cur.next
+        cur.next = cur.next.next
+        cur = cur.next
+    return dummy.next
+#= R([[7,None],[13,0],[11,1]]) => [[7,None],[13,0],[11,1]]
+#@ add-two-numbers :: Add digit by digit like on paper, carrying the ten. :: Keep looping while a carry is left.
+#> Convert to integers :: math :: O(n) :: O(n) :: Easy in Python because its integers never overflow; other languages cannot do this.
+def solve(a, b):
+    def num(n):
+        x, place = 0, 1
+        while n:
+            x, place, n = x + n.val * place, place * 10, n.next
+        return x
+    total = num(a) + num(b)
+    dummy = tail = ListNode()
+    for d in reversed(str(total)):
+        tail.next = tail = ListNode(int(d))
+    return dummy.next
+#> Digit by digit :: linked list :: O(n) :: O(1) extra :: Works for any length in any language.
+def solve(a, b):
+    dummy = tail = ListNode()
+    carry = 0
+    while a or b or carry:
+        total = carry + (a.val if a else 0) + (b.val if b else 0)
+        carry, digit = divmod(total, 10)
+        tail.next = ListNode(digit)
+        tail = tail.next
+        a = a.next if a else None
+        b = b.next if b else None
+    return dummy.next
+#= L(2,4,3),L(5,6,4) => [7,0,8]
+#= L(9,9),L(1) => [0,0,1]
+#@ lru-cache :: A hash map finds the node; a doubly linked list keeps the use order. :: get also counts as "used", so it must move the key too. :: ops
+#> OrderedDict :: hash map :: O(1) each :: O(capacity) :: Python's OrderedDict already is a map plus a linked list.
+class Solve:
+    def __init__(self, capacity):
+        self.cap, self.d = capacity, OrderedDict()
+    def get(self, key):
+        if key not in self.d:
+            return -1
+        self.d.move_to_end(key)
+        return self.d[key]
+    def put(self, key, value):
+        self.d[key] = value
+        self.d.move_to_end(key)
+        if len(self.d) > self.cap:
+            self.d.popitem(last=False)
+#> Map + doubly linked list :: linked list :: O(1) each :: O(capacity) :: The version interviewers want: you build the order yourself.
+class DNode:
+    def __init__(self, k=0, v=0):
+        self.k, self.v, self.prev, self.next = k, v, None, None
+class Solve:
+    def __init__(self, capacity):
+        self.cap, self.map = capacity, {}
+        self.old, self.new = DNode(), DNode()
+        self.old.next, self.new.prev = self.new, self.old
+    def _remove(self, n):
+        n.prev.next, n.next.prev = n.next, n.prev
+    def _add(self, n):
+        last = self.new.prev
+        last.next = self.new.prev = n
+        n.prev, n.next = last, self.new
+    def get(self, key):
+        if key not in self.map:
+            return -1
+        n = self.map[key]
+        self._remove(n)
+        self._add(n)
+        return n.v
+    def put(self, key, value):
+        if key in self.map:
+            self._remove(self.map[key])
+        n = self.map[key] = DNode(key, value)
+        self._add(n)
+        if len(self.map) > self.cap:
+            lru = self.old.next
+            self._remove(lru)
+            del self.map[lru.k]
+#= [2],[("put",1,1),("put",2,2),("get",1),("put",3,3),("get",2),("get",3)] => [None,None,1,None,-1,3]
+#@ merge-k-sorted-lists :: The next node is always the smallest of the k heads: that is a heap's job. :: Push an index with the value so ties never compare nodes.
+#> Merge in pairs :: linked list :: O(N log k) :: O(1) extra :: Like merge sort: halve the number of lists each round.
+def solve(lists):
+    def merge(a, b):
+        dummy = tail = ListNode()
+        while a and b:
+            if a.val <= b.val:
+                tail.next, a = a, a.next
+            else:
+                tail.next, b = b, b.next
+            tail = tail.next
+        tail.next = a or b
+        return dummy.next
+    while len(lists) > 1:
+        lists = [merge(lists[i], lists[i + 1] if i + 1 < len(lists) else None)
+                 for i in range(0, len(lists), 2)]
+    return lists[0] if lists else None
+#> Min-heap of heads :: heap :: O(N log k) :: O(k) :: Pop the smallest head, push its next. Works on streams too.
+def solve(lists):
+    heap = [(n.val, i, n) for i, n in enumerate(lists) if n]
+    heapq.heapify(heap)
+    dummy = tail = ListNode()
+    while heap:
+        v, i, n = heapq.heappop(heap)
+        tail.next = tail = n
+        if n.next:
+            heapq.heappush(heap, (n.next.val, i, n.next))
+    return dummy.next
+#= [L(1,4),L(1,3),L(2,6)] => [1,1,2,3,4,6]
+#= [] => []
+#@ reverse-nodes-in-k-group :: Check that k nodes exist, reverse them, connect to what comes next. :: A last group shorter than k stays as it is.
+#> Recursive :: recursion :: O(n) :: O(n / k) :: Reverse the first k and recurse for the rest.
+def solve(head, k):
+    node = head
+    for _ in range(k):
+        if not node:
+            return head
+        node = node.next
+    prev, cur = solve(node, k), head
+    for _ in range(k):
+        cur.next, prev, cur = prev, cur, cur.next
+    return prev
+#> Iterative :: linked list :: O(n) :: O(1) :: Remember the node before each group and reconnect in place.
+def solve(head, k):
+    dummy = before = ListNode(0, head)
+    while True:
+        end = before
+        for _ in range(k):
+            end = end.next
+            if not end:
+                return dummy.next
+        after = end.next
+        start = cur = before.next
+        prev = after
+        while cur is not after:
+            cur.next, prev, cur = prev, cur, cur.next
+        before.next = end
+        before = start
+#= L(1,2,3,4,5),2 => [2,1,4,3,5]
+#= L(1,2,3),3 => [3,2,1]

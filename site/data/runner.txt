@@ -1,0 +1,250 @@
+"""Shared helpers for the solutions: LeetCode's node types and small builders."""
+import heapq
+from bisect import bisect_left, bisect_right, insort
+from collections import Counter, OrderedDict, defaultdict, deque
+from functools import cache
+from math import inf
+
+
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val, self.next = val, next
+
+    def __repr__(self):
+        out, seen, n = [], set(), self
+        while n and id(n) not in seen and len(out) < 12:
+            seen.add(id(n))
+            out.append(str(n.val))
+            n = n.next
+        return "→".join(out) + ("→…" if n else "")
+
+
+class Node(ListNode):
+    def __init__(self, val=0, next=None, random=None):
+        self.val, self.next, self.random = val, next, random
+
+
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+    def __repr__(self):
+        return f"node({self.val})"
+
+
+class GNode:
+    def __init__(self, val=0, neighbors=None):
+        self.val, self.neighbors = val, neighbors or []
+
+    def __repr__(self):
+        return f"node({self.val})"
+
+
+def L(*vals):
+    """L(1, 2, 3) builds the linked list 1→2→3."""
+    head = None
+    for v in reversed(vals):
+        head = ListNode(v, head)
+    return head
+
+
+def cyc(head, pos):
+    """Connect the last node back to index pos."""
+    nodes, n = [], head
+    while n:
+        nodes.append(n)
+        n = n.next
+    nodes[-1].next = nodes[pos]
+    return head
+
+
+def T(*vals):
+    """T(3, 9, 20, None, None, 15, 7) builds a tree from LeetCode's level order."""
+    if not vals:
+        return None
+    root = TreeNode(vals[0])
+    q, i = deque([root]), 1
+    while q and i < len(vals):
+        n = q.popleft()
+        for side in ("left", "right"):
+            if i < len(vals) and vals[i] is not None:
+                child = TreeNode(vals[i])
+                setattr(n, side, child)
+                q.append(child)
+            i += 1
+    return root
+
+
+def R(pairs):
+    """List with random pointers from [[value, random index], ...]."""
+    nodes = [Node(v) for v, _ in pairs]
+    for i, (_, r) in enumerate(pairs):
+        nodes[i].next = nodes[i + 1] if i + 1 < len(nodes) else None
+        nodes[i].random = nodes[r] if r is not None else None
+    return nodes[0] if nodes else None
+
+
+def G(adj):
+    """Graph from LeetCode's 1-indexed adjacency list."""
+    nodes = [GNode(i + 1) for i in range(len(adj))]
+    for i, ns in enumerate(adj):
+        nodes[i].neighbors = [nodes[j - 1] for j in ns]
+    return nodes[0] if nodes else None
+
+
+def plain(x, mode=""):
+    """Turn any answer into ordinary lists so answers can be compared."""
+    if mode == "lca":
+        return x.val
+    if mode == "rand":
+        nodes, n = [], x
+        while n:
+            nodes.append(n)
+            n = n.next
+        where = {id(n): i for i, n in enumerate(nodes)}
+        return [[n.val, where[id(n.random)] if n.random else None] for n in nodes]
+    if mode == "graph":
+        seen, q = {x.val: x}, deque([x])
+        while q:
+            for y in q.popleft().neighbors:
+                if y.val not in seen:
+                    seen[y.val] = y
+                    q.append(y)
+        return [[y.val for y in seen[v].neighbors] for v in sorted(seen)]
+    if isinstance(x, ListNode):
+        out = []
+        while x:
+            out.append(x.val)
+            x = x.next
+        return out
+    if isinstance(x, TreeNode):
+        out, q = [], deque([x])
+        while q:
+            n = q.popleft()
+            out.append(n.val if n else None)
+            if n:
+                q += [n.left, n.right]
+        while out and out[-1] is None:
+            out.pop()
+        return out
+    if mode == "sorted":
+        return sorted(map(repr, x))
+    if mode == "sortgroups":
+        return sorted(repr(sorted(g)) for g in x)
+    return x
+
+
+def same(got, want, mode=""):
+    if mode in ("sorted", "sortgroups"):
+        return plain(got, mode) == plain(list(want), mode)
+    got = plain(got, mode)
+    return got == want or (got is None and want == [])
+
+"""Records a dry run: which line ran and which variables changed."""
+import sys
+
+MAX_STEPS = 60
+
+
+def show(v):
+    if callable(v) and not isinstance(v, type):
+        return None
+    if type(v).__name__ in ("module", "type"):
+        return None
+    try:
+        if type(v).__name__ in ("Solve", "DNode"):
+            return None
+        if isinstance(v, dict) and not type(v) is dict:
+            v = dict(v)
+        elif type(v).__name__ == "deque":
+            v = list(v)
+        elif "iterator" in type(v).__name__ or type(v).__name__ == "generator":
+            return None
+        s = repr(v)
+    except Exception:
+        return None
+    if " object at 0x" in s:
+        return None
+    s = s.replace("defaultdict(<class 'list'>, ", "(")
+    return s if len(s) <= 90 else s[:87] + "…"
+
+
+def tracer(steps):
+    state = {}
+
+    def local(frame, event, arg):
+        if len(steps) >= MAX_STEPS + 1:
+            return None
+        fid = id(frame)
+        last, line = state.get(fid, ({}, None))
+        now = {}
+        for k, v in frame.f_locals.items():
+            if k == "self":
+                for a, b in vars(v).items():
+                    s = show(b)
+                    if s is not None:
+                        now["self." + a] = s
+                continue
+            s = show(v)
+            if s is not None:
+                now[k] = s
+        diff = {k: v for k, v in now.items() if last.get(k) != v}
+        if line is not None:
+            step = [line, diff]
+            if event == "return":
+                r = show(arg)
+                step.append(r if r is not None else "None")
+            steps.append(step)
+        state[fid] = (now, frame.f_lineno)
+        return local
+
+    def glob(frame, event, arg):
+        if frame.f_code.co_filename != "way" or frame.f_code.co_name.startswith("<"):
+            return None
+        params = {k: show(v) for k, v in frame.f_locals.items()
+                  if k in frame.f_code.co_varnames[:frame.f_code.co_argcount] and show(v) is not None}
+        steps.append([frame.f_code.co_firstlineno, params, None, frame.f_code.co_name])
+        state[id(frame)] = (dict(params), None)
+        return local
+    return glob
+
+"""Runs your code inside the website (Pyodide): checks tests or records a dry run."""
+import copy, json, traceback
+
+_BASE = {k: v for k, v in globals().items() if not k.startswith("_")}
+
+
+def run_code(code, tests, mode="", dry=False):
+    results, steps = [], []
+    try:
+        compiled = compile(code, "way", "exec")
+    except SyntaxError as e:
+        return json.dumps(dict(error=f"Line {e.lineno}: {e.msg}"))
+    for n, (a, b) in enumerate(tests):
+        g = dict(_BASE)
+        out = dict(args=a, want=b)
+        try:
+            exec(compiled, g)
+            args = eval("(" + a + ",)", dict(_BASE)) if a.strip() else ()
+            if dry:
+                sys.settrace(tracer(steps))
+            if mode == "ops":
+                obj = g["Solve"](*args[0])
+                got = [getattr(obj, op[0])(*op[1:]) for op in args[1]]
+            elif mode == "codec":
+                got = g["Solve"]().deserialize(g["Solve"]().serialize(args[0]))
+            else:
+                got = g["solve"](*args)
+                if mode == "inplace":
+                    got = args[0]
+            sys.settrace(None)
+            out["ok"] = bool(same(got, eval(b, dict(_BASE)), mode)) if b else None
+            out["got"] = repr(plain(got, mode if mode in ("lca", "rand", "graph") else ""))[:300]
+        except Exception as e:
+            sys.settrace(None)
+            tb = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == "way"]
+            out.update(ok=False, got=f"{type(e).__name__}: {e}" + (f" (line {tb[-1].lineno})" if tb else ""))
+        results.append(out)
+        if dry:
+            break
+    return json.dumps(dict(results=results, steps=steps[:MAX_STEPS], cut=len(steps) > MAX_STEPS))

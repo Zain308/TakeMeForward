@@ -1,0 +1,1559 @@
+#T Graphs: BFS & DFS
+#@ number-of-islands :: Each unvisited land cell starts one island; flood it completely. :: Mark cells when you add them, not when you process them.
+#> DFS flood fill :: graphs :: O(m · n) :: O(m · n) :: Sink the island as you walk it.
+def solve(grid):
+    R, C, count = len(grid), len(grid[0]), 0
+    def sink(r, c):
+        if r < 0 or c < 0 or r == R or c == C or grid[r][c] != "1":
+            return
+        grid[r][c] = "0"
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            sink(r + a, c + b)
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c] == "1":
+                count += 1
+                sink(r, c)
+    return count
+#> BFS :: graphs :: O(m · n) :: O(min(m, n)) :: No recursion limit on huge grids, and a smaller frontier.
+def solve(grid):
+    R, C, count = len(grid), len(grid[0]), 0
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c] != "1":
+                continue
+            count += 1
+            grid[r][c] = "0"
+            q = deque([(r, c)])
+            while q:
+                x, y = q.popleft()
+                for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= i < R and 0 <= j < C and grid[i][j] == "1":
+                        grid[i][j] = "0"
+                        q.append((i, j))
+    return count
+#> Union find :: union find :: O(m · n) :: O(m · n) :: Start with every land cell alone and merge neighbours. Best when land is added over time.
+def solve(grid):
+    R, C = len(grid), len(grid[0])
+    land = [(r, c) for r in range(R) for c in range(C) if grid[r][c] == "1"]
+    parent = {x: x for x in land}
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    count = len(land)
+    for r, c in land:
+        for n in ((r + 1, c), (r, c + 1)):
+            if n in parent and find(n) != find((r, c)):
+                parent[find(n)] = find((r, c))
+                count -= 1
+    return count
+#= [["1","1"],["0","0"],["0","1"]] => 2
+#= [["0"]] => 0
+#@ max-area-of-island :: Same flood fill, but each call returns how much land it covered. :: Mark visited or you count cells forever.
+#> Recursive DFS :: graphs :: O(m · n) :: O(m · n) :: Area = 1 + the areas from four directions.
+def solve(grid):
+    R, C = len(grid), len(grid[0])
+    def area(r, c):
+        if r < 0 or c < 0 or r == R or c == C or not grid[r][c]:
+            return 0
+        grid[r][c] = 0
+        return 1 + area(r + 1, c) + area(r - 1, c) + area(r, c + 1) + area(r, c - 1)
+    return max(area(r, c) for r in range(R) for c in range(C))
+#> Iterative stack :: graphs :: O(m · n) :: O(m · n) :: Your own stack, no recursion depth errors.
+def solve(grid):
+    R, C, best = len(grid), len(grid[0]), 0
+    for r in range(R):
+        for c in range(C):
+            stack, size = [(r, c)], 0
+            while stack:
+                x, y = stack.pop()
+                if 0 <= x < R and 0 <= y < C and grid[x][y]:
+                    grid[x][y] = 0
+                    size += 1
+                    stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+            best = max(best, size)
+    return best
+#= [[1,1,0],[0,1,0],[0,0,1]] => 3
+#= [[0]] => 0
+#@ clone-graph :: Map each original node to its copy; the map also stops infinite loops. :: Save the copy in the map before visiting neighbours. :: graph
+#> DFS :: graphs :: O(V + E) :: O(V) :: Copy the node, then copy its neighbours recursively.
+def solve(node):
+    copy = {}
+    def go(n):
+        if n in copy:
+            return copy[n]
+        copy[n] = GNode(n.val)
+        copy[n].neighbors = [go(x) for x in n.neighbors]
+        return copy[n]
+    return go(node) if node else None
+#> BFS :: graphs :: O(V + E) :: O(V) :: The same map with a queue.
+def solve(node):
+    if not node:
+        return None
+    copy, q = {node: GNode(node.val)}, deque([node])
+    while q:
+        n = q.popleft()
+        for x in n.neighbors:
+            if x not in copy:
+                copy[x] = GNode(x.val)
+                q.append(x)
+            copy[n].neighbors.append(copy[x])
+    return copy[node]
+#= G([[2,4],[1,3],[2,4],[1,3]]) => [[2,4],[1,3],[2,4],[1,3]]
+#@ rotting-oranges :: Start BFS from all rotten oranges at once; each layer is one minute. :: Check for fresh oranges that can never be reached.
+#> Simulate each minute :: arrays :: O((m · n)²) :: O(m · n) :: Scan the full grid every minute.
+def solve(grid):
+    R, C, time = len(grid), len(grid[0]), 0
+    while True:
+        new = [(r, c) for r in range(R) for c in range(C) if grid[r][c] == 1 and any(
+            0 <= r + a < R and 0 <= c + b < C and grid[r + a][c + b] == 2
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        if not new:
+            break
+        for r, c in new:
+            grid[r][c] = 2
+        time += 1
+    return -1 if any(1 in row for row in grid) else time
+#> Multi-source BFS :: graphs :: O(m · n) :: O(m · n) :: Only look at oranges that rotted in the last minute.
+def solve(grid):
+    R, C = len(grid), len(grid[0])
+    q = [(r, c) for r in range(R) for c in range(C) if grid[r][c] == 2]
+    fresh = sum(row.count(1) for row in grid)
+    time = 0
+    while q and fresh:
+        time += 1
+        nxt = []
+        for r, c in q:
+            for x, y in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= x < R and 0 <= y < C and grid[x][y] == 1:
+                    grid[x][y] = 2
+                    fresh -= 1
+                    nxt.append((x, y))
+        q = nxt
+    return -1 if fresh else time
+#= [[2,1,1],[1,1,0],[0,1,1]] => 4
+#= [[2,0,1]] => -1
+#@ pacific-atlantic-water-flow :: Walk uphill from each ocean; the answer is where both walks meet. :: Going from oceans inward, the next cell must be ≥ the current one. :: sorted
+#> DFS from every cell :: graphs :: O((m · n)²) :: O(m · n) :: Follow the water down from each cell.
+def solve(h):
+    R, C = len(h), len(h[0])
+    def reach(r, c):
+        seen, stack, pac, atl = {(r, c)}, [(r, c)], False, False
+        while stack:
+            x, y = stack.pop()
+            pac = pac or x == 0 or y == 0
+            atl = atl or x == R - 1 or y == C - 1
+            for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= i < R and 0 <= j < C and (i, j) not in seen and h[i][j] <= h[x][y]:
+                    seen.add((i, j))
+                    stack.append((i, j))
+        return pac and atl
+    return [[r, c] for r in range(R) for c in range(C) if reach(r, c)]
+#> Reverse flow from the oceans :: graphs :: O(m · n) :: O(m · n) :: Two flood fills instead of one per cell.
+def solve(h):
+    R, C = len(h), len(h[0])
+    def climb(starts):
+        seen, stack = set(starts), list(starts)
+        while stack:
+            x, y = stack.pop()
+            for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= i < R and 0 <= j < C and (i, j) not in seen and h[i][j] >= h[x][y]:
+                    seen.add((i, j))
+                    stack.append((i, j))
+        return seen
+    pac = climb([(0, c) for c in range(C)] + [(r, 0) for r in range(R)])
+    atl = climb([(R - 1, c) for c in range(C)] + [(r, C - 1) for r in range(R)])
+    return [list(x) for x in pac & atl]
+#= [[1,2],[4,3]] => [[0,1],[1,0],[1,1]]
+#= [[1]] => [[0,0]]
+#@ surrounded-regions :: An O survives only if it connects to the border, so start from the border. :: Do not test each region; mark the safe ones. :: inplace
+#> DFS from the border :: graphs :: O(m · n) :: O(m · n) :: Mark safe cells S, then flip the rest.
+def solve(b):
+    R, C = len(b), len(b[0])
+    def safe(r, c):
+        if 0 <= r < R and 0 <= c < C and b[r][c] == "O":
+            b[r][c] = "S"
+            for x, y in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                safe(x, y)
+    for r in range(R):
+        for c in range(C):
+            if r in (0, R - 1) or c in (0, C - 1):
+                safe(r, c)
+    for r in range(R):
+        for c in range(C):
+            b[r][c] = "O" if b[r][c] == "S" else "X"
+#> Union find with a border node :: union find :: O(m · n) :: O(m · n) :: Join every border O to one virtual "safe" node.
+def solve(b):
+    R, C = len(b), len(b[0])
+    parent = list(range(R * C + 1))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for r in range(R):
+        for c in range(C):
+            if b[r][c] != "O":
+                continue
+            if r in (0, R - 1) or c in (0, C - 1):
+                parent[find(r * C + c)] = find(R * C)
+            for x, y in ((r + 1, c), (r, c + 1)):
+                if x < R and y < C and b[x][y] == "O":
+                    parent[find(x * C + y)] = find(r * C + c)
+    for r in range(R):
+        for c in range(C):
+            if b[r][c] == "O" and find(r * C + c) != find(R * C):
+                b[r][c] = "X"
+#= [["X","X","X"],["X","O","X"],["X","O","O"]] => [["X","X","X"],["X","O","X"],["X","O","O"]]
+#= [["X","X","X"],["X","O","X"],["X","X","X"]] => [["X","X","X"],["X","X","X"],["X","X","X"]]
+#@ word-ladder :: Words are nodes, one-letter changes are edges, BFS gives the shortest path. :: Count words, not steps: start at 1.
+#> BFS with patterns :: graphs :: O(n · L²) :: O(n · L²) :: Bucket words by patterns such as h*t to find neighbours quickly.
+def solve(begin, end, words):
+    if end not in words:
+        return 0
+    bucket = defaultdict(list)
+    for w in words:
+        for i in range(len(w)):
+            bucket[w[:i] + "*" + w[i + 1:]].append(w)
+    q, seen = deque([(begin, 1)]), {begin}
+    while q:
+        w, steps = q.popleft()
+        if w == end:
+            return steps
+        for i in range(len(w)):
+            for n in bucket[w[:i] + "*" + w[i + 1:]]:
+                if n not in seen:
+                    seen.add(n)
+                    q.append((n, steps + 1))
+    return 0
+#> Bidirectional BFS :: graphs :: O(n · L · 26) :: O(n) :: Search from both ends and always grow the smaller side. Two small circles beat one big one.
+def solve(begin, end, words):
+    left = set(words)
+    if end not in left:
+        return 0
+    a, b, steps = {begin}, {end}, 1
+    while a and b:
+        if len(a) > len(b):
+            a, b = b, a
+        steps += 1
+        nxt = set()
+        for w in a:
+            for i in range(len(w)):
+                for ch in "abcdefghijklmnopqrstuvwxyz":
+                    n = w[:i] + ch + w[i + 1:]
+                    if n in b:
+                        return steps
+                    if n in left:
+                        left.remove(n)
+                        nxt.add(n)
+        a = nxt
+    return 0
+#= "hit","cog",["hot","dot","dog","lot","log","cog"] => 5
+#= "hit","cog",["hot"] => 0
+#T Union find
+#@ redundant-connection :: The first edge that joins two already-connected nodes closes the cycle. :: Compare roots, not direct parents.
+#> DFS before each edge :: graphs :: O(n²) :: O(n) :: Is there already a path between the two ends?
+def solve(edges):
+    g = defaultdict(set)
+    def path(a, b, seen):
+        if a == b:
+            return True
+        seen.add(a)
+        return any(path(x, b, seen) for x in g[a] if x not in seen)
+    for a, b in edges:
+        if path(a, b, set()):
+            return [a, b]
+        g[a].add(b)
+        g[b].add(a)
+#> Union find :: union find :: O(n α(n)) :: O(n) :: "Are they connected?" becomes almost constant time.
+def solve(edges):
+    parent = list(range(len(edges) + 1))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for a, b in edges:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return [a, b]
+        parent[ra] = rb
+#= [[1,2],[1,3],[2,3]] => [2,3]
+#= [[1,2],[2,3],[3,4],[1,4],[1,5]] => [1,4]
+#T Topological sort & shortest paths
+#@ course-schedule :: You can finish exactly when the prerequisite graph has no cycle. :: Three states in DFS: new, in progress, done.
+#> DFS cycle check :: graphs :: O(V + E) :: O(V + E) :: Reaching a node that is still in progress means a cycle.
+def solve(n, pre):
+    g = defaultdict(list)
+    for a, b in pre:
+        g[a].append(b)
+    state = [0] * n
+    def ok(x):
+        if state[x]:
+            return state[x] == 2
+        state[x] = 1
+        if not all(ok(y) for y in g[x]):
+            return False
+        state[x] = 2
+        return True
+    return all(ok(x) for x in range(n))
+#> Kahn's algorithm :: topological sort :: O(V + E) :: O(V + E) :: Repeatedly take courses with nothing left to wait for.
+def solve(n, pre):
+    g, waiting = defaultdict(list), [0] * n
+    for a, b in pre:
+        g[b].append(a)
+        waiting[a] += 1
+    q = deque(i for i in range(n) if waiting[i] == 0)
+    done = 0
+    while q:
+        x = q.popleft()
+        done += 1
+        for y in g[x]:
+            waiting[y] -= 1
+            if waiting[y] == 0:
+                q.append(y)
+    return done == n
+#= 3,[[1,0],[2,1]] => True
+#= 2,[[1,0],[0,1]] => False
+#@ course-schedule-ii :: The order in which courses become free is the answer. :: Return an empty list when a cycle remains.
+#> Kahn's algorithm :: topological sort :: O(V + E) :: O(V + E) :: Record the order while removing free courses.
+def solve(n, pre):
+    g, waiting = defaultdict(list), [0] * n
+    for a, b in pre:
+        g[b].append(a)
+        waiting[a] += 1
+    order = [i for i in range(n) if waiting[i] == 0]
+    for x in order:
+        for y in g[x]:
+            waiting[y] -= 1
+            if waiting[y] == 0:
+                order.append(y)
+    return order if len(order) == n else []
+#> DFS postorder :: graphs :: O(V + E) :: O(V + E) :: A course is added after everything it needs.
+def solve(n, pre):
+    g = defaultdict(list)
+    for a, b in pre:
+        g[a].append(b)
+    state, order = [0] * n, []
+    def visit(x):
+        if state[x]:
+            return state[x] == 2
+        state[x] = 1
+        for y in g[x]:
+            if not visit(y):
+                return False
+        state[x] = 2
+        order.append(x)
+        return True
+    return order if all(visit(x) for x in range(n)) else []
+#= 3,[[1,0],[2,1]] => [0,1,2]
+#= 2,[[1,0],[0,1]] => []
+#@ network-delay-time :: Shortest time to every node, then take the largest. :: Skip heap entries for nodes you already finished.
+#> Bellman-Ford :: shortest paths :: O(V · E) :: O(V) :: Relax every edge V − 1 times. Also handles negative weights.
+def solve(times, n, k):
+    dist = [inf] * (n + 1)
+    dist[k] = 0
+    for _ in range(n - 1):
+        for u, v, w in times:
+            dist[v] = min(dist[v], dist[u] + w)
+    far = max(dist[1:])
+    return far if far < inf else -1
+#> Dijkstra :: shortest paths :: O(E log V) :: O(V + E) :: Always finish the closest node next, using a heap.
+def solve(times, n, k):
+    g = defaultdict(list)
+    for u, v, w in times:
+        g[u].append((v, w))
+    heap, dist = [(0, k)], {}
+    while heap:
+        d, u = heapq.heappop(heap)
+        if u in dist:
+            continue
+        dist[u] = d
+        for v, w in g[u]:
+            if v not in dist:
+                heapq.heappush(heap, (d + w, v))
+    return max(dist.values()) if len(dist) == n else -1
+#= [[2,1,1],[2,3,1],[3,4,1]],4,2 => 2
+#= [[1,2,1]],2,2 => -1
+#@ min-cost-to-connect-all-points :: Connect everything with the least total cost: a minimum spanning tree. :: Distance is |x1 − x2| + |y1 − y2|.
+#> Kruskal :: union find :: O(n² log n) :: O(n²) :: Take the cheapest edges that do not close a cycle.
+def solve(pts):
+    n = len(pts)
+    edges = sorted((abs(pts[i][0] - pts[j][0]) + abs(pts[i][1] - pts[j][1]), i, j)
+                   for i in range(n) for j in range(i))
+    parent = list(range(n))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    cost = 0
+    for w, a, b in edges:
+        if find(a) != find(b):
+            parent[find(a)] = find(b)
+            cost += w
+    return cost
+#> Prim without a heap :: minimum spanning tree :: O(n²) :: O(n) :: Every pair is an edge, so a plain array beats a heap.
+def solve(pts):
+    n, cost, cur = len(pts), 0, 0
+    dist = {i: inf for i in range(1, n)}
+    while dist:
+        for i in dist:
+            d = abs(pts[i][0] - pts[cur][0]) + abs(pts[i][1] - pts[cur][1])
+            dist[i] = min(dist[i], d)
+        cur = min(dist, key=dist.get)
+        cost += dist.pop(cur)
+    return cost
+#= [[0,0],[2,2],[3,10],[5,2],[7,0]] => 20
+#= [[0,0]] => 0
+#@ swim-in-rising-water :: Minimise the highest cell on the path. :: The cost is max(cells), not the sum.
+#> Binary search the time :: binary search :: O(n² log n) :: O(n²) :: Can I cross at time t? Yes stays yes, so binary search t.
+def solve(g):
+    n = len(g)
+    def cross(t):
+        if g[0][0] > t:
+            return False
+        seen, stack = {(0, 0)}, [(0, 0)]
+        while stack:
+            r, c = stack.pop()
+            if r == c == n - 1:
+                return True
+            for x, y in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= x < n and 0 <= y < n and (x, y) not in seen and g[x][y] <= t:
+                    seen.add((x, y))
+                    stack.append((x, y))
+        return False
+    l, r = 0, n * n - 1
+    while l < r:
+        mid = (l + r) // 2
+        if cross(mid):
+            r = mid
+        else:
+            l = mid + 1
+    return l
+#> Dijkstra on the maximum :: shortest paths :: O(n² log n) :: O(n²) :: Always step to the lowest reachable cell and remember the highest one used.
+def solve(g):
+    n = len(g)
+    heap, seen, time = [(g[0][0], 0, 0)], {(0, 0)}, 0
+    while heap:
+        h, r, c = heapq.heappop(heap)
+        time = max(time, h)
+        if r == c == n - 1:
+            return time
+        for x, y in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= x < n and 0 <= y < n and (x, y) not in seen:
+                seen.add((x, y))
+                heapq.heappush(heap, (g[x][y], x, y))
+#= [[0,2],[1,3]] => 3
+#= [[0]] => 0
+#@ cheapest-flights-within-k-stops :: k stops means at most k + 1 flights. :: Copy the prices each round, or one round uses two flights.
+#> Bellman-Ford, k + 1 rounds :: shortest paths :: O(k · E) :: O(V) :: Each round allows one more flight.
+def solve(n, flights, src, dst, k):
+    cost = [inf] * n
+    cost[src] = 0
+    for _ in range(k + 1):
+        nxt = cost[:]
+        for u, v, w in flights:
+            nxt[v] = min(nxt[v], cost[u] + w)
+        cost = nxt
+    return cost[dst] if cost[dst] < inf else -1
+#> BFS by number of flights :: graphs :: O(k · E) :: O(V + E) :: Only expand cities whose price improved in the last round.
+def solve(n, flights, src, dst, k):
+    g = defaultdict(list)
+    for u, v, w in flights:
+        g[u].append((v, w))
+    best, level = {src: 0}, {src: 0}
+    for _ in range(k + 1):
+        nxt = {}
+        for u, c in level.items():
+            for v, w in g[u]:
+                if c + w < best.get(v, inf):
+                    best[v] = nxt[v] = c + w
+        level = nxt
+    return best.get(dst, -1)
+#= 3,[[0,1,100],[1,2,100],[0,2,500]],0,2,1 => 200
+#= 3,[[0,1,100],[1,2,100],[0,2,500]],0,2,0 => 500
+#@ reconstruct-itinerary :: Use every ticket exactly once: an Eulerian path. Build it backwards. :: A greedy smallest-first walk can get stuck early.
+#> Backtracking :: backtracking :: O(E^d) :: O(E) :: Try tickets in order and undo dead ends.
+def solve(tickets):
+    g = defaultdict(list)
+    for a, b in sorted(tickets):
+        g[a].append(b)
+    path = ["JFK"]
+    def go(city):
+        if len(path) == len(tickets) + 1:
+            return True
+        for i, nxt in enumerate(list(g[city])):
+            g[city].pop(i)
+            path.append(nxt)
+            if go(nxt):
+                return True
+            path.pop()
+            g[city].insert(i, nxt)
+        return False
+    go("JFK")
+    return path
+#> Hierholzer's algorithm :: graphs :: O(E log E) :: O(E) :: Write a city down only when it has no tickets left, then reverse.
+def solve(tickets):
+    g = defaultdict(list)
+    for a, b in sorted(tickets, reverse=True):
+        g[a].append(b)
+    out, stack = [], ["JFK"]
+    while stack:
+        while g[stack[-1]]:
+            stack.append(g[stack[-1]].pop())
+        out.append(stack.pop())
+    return out[::-1]
+#= [["JFK","KUL"],["JFK","NRT"],["NRT","JFK"]] => ["JFK","NRT","JFK","KUL"]
+#T Greedy & intervals
+#@ maximum-subarray :: A negative running sum can only hurt what comes next, so restart. :: Start best at the first number, not 0, for all-negative input.
+#> Brute force :: arrays :: O(n²) :: O(1) :: Extend from every start.
+def solve(nums):
+    best = -inf
+    for i in range(len(nums)):
+        total = 0
+        for j in range(i, len(nums)):
+            total += nums[j]
+            best = max(best, total)
+    return best
+#> Kadane :: greedy :: O(n) :: O(1) :: Either extend the previous run or start fresh here.
+def solve(nums):
+    cur = best = nums[0]
+    for x in nums[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+#= [-2,1,-3,4,-1,2,1,-5,4] => 6
+#= [-1] => -1
+#@ jump-game :: Track the farthest index you can reach. :: Fail as soon as i passes the farthest reach.
+#> Dynamic programming :: dynamic programming :: O(n²) :: O(n) :: Can any earlier reachable index jump here?
+def solve(nums):
+    ok = [True] + [False] * (len(nums) - 1)
+    for i in range(1, len(nums)):
+        ok[i] = any(ok[j] and j + nums[j] >= i for j in range(i))
+    return ok[-1]
+#> Greedy :: greedy :: O(n) :: O(1) :: One number replaces the whole table.
+def solve(nums):
+    far = 0
+    for i, x in enumerate(nums):
+        if i > far:
+            return False
+        far = max(far, i + x)
+    return True
+#= [2,3,1,1,4] => True
+#= [3,2,1,0,4] => False
+#@ jump-game-ii :: Think in ranges: everything reachable with j jumps, then with j + 1. :: Loop to n − 2; the last index needs no jump.
+#> Dynamic programming :: dynamic programming :: O(n²) :: O(n) :: Minimum jumps to each index.
+def solve(nums):
+    dp = [0] + [inf] * (len(nums) - 1)
+    for i, x in enumerate(nums):
+        for j in range(i + 1, min(len(nums), i + x + 1)):
+            dp[j] = min(dp[j], dp[i] + 1)
+    return dp[-1]
+#> Greedy ranges :: greedy :: O(n) :: O(1) :: When you hit the end of the current range, you must jump once more.
+def solve(nums):
+    jumps = end = far = 0
+    for i in range(len(nums) - 1):
+        far = max(far, i + nums[i])
+        if i == end:
+            jumps += 1
+            end = far
+    return jumps
+#= [2,3,1,1,4] => 2
+#= [0] => 0
+#@ gas-station :: If the total gas is enough, a solution exists; restart after every failure. :: If you fail at i, no station between start and i works either.
+#> Try every start :: arrays :: O(n²) :: O(1) :: Simulate the whole trip.
+def solve(gas, cost):
+    n = len(gas)
+    for s in range(n):
+        tank = 0
+        for k in range(n):
+            i = (s + k) % n
+            tank += gas[i] - cost[i]
+            if tank < 0:
+                break
+        else:
+            return s
+    return -1
+#> Greedy :: greedy :: O(n) :: O(1) :: One pass, because failed starts eliminate whole ranges.
+def solve(gas, cost):
+    if sum(gas) < sum(cost):
+        return -1
+    tank = start = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        if tank < 0:
+            tank, start = 0, i + 1
+    return start
+#= [1,2,3,4,5],[3,4,5,1,2] => 3
+#= [2],[3] => -1
+#@ hand-of-straights :: The smallest card left must start a group. :: Check divisibility first.
+#> Count and take :: greedy :: O(n log n) :: O(n) :: Remove one full group at a time from the smallest card.
+def solve(hand, k):
+    if len(hand) % k:
+        return False
+    count = Counter(hand)
+    for x in sorted(hand):
+        if count[x]:
+            for y in range(x, x + k):
+                if not count[y]:
+                    return False
+                count[y] -= 1
+    return True
+#> Open groups queue :: greedy :: O(n log n) :: O(n) :: Track how many groups are open instead of removing cards one by one.
+def solve(hand, k):
+    if len(hand) % k:
+        return False
+    count, starts = Counter(hand), deque()
+    opened, prev = 0, None
+    for x in sorted(count):
+        if opened and x != prev + 1 or count[x] < opened:
+            return False
+        starts.append(count[x] - opened)
+        opened = count[x]
+        if len(starts) == k:
+            opened -= starts.popleft()
+        prev = x
+    return opened == 0
+#= [1,2,3,6,2,3,4,7,8],3 => True
+#= [1,2,3,4,5],4 => False
+#@ merge-triplets-to-form-target-triplet :: Ignore any triplet with a value above the target; the rest can all be merged. :: You need each target value from a usable triplet.
+#> Merge all usable :: greedy :: O(n) :: O(1) :: Merging usable triplets never hurts, so merge them all.
+def solve(triplets, target):
+    a = b = c = 0
+    for x, y, z in triplets:
+        if x <= target[0] and y <= target[1] and z <= target[2]:
+            a, b, c = max(a, x), max(b, y), max(c, z)
+    return [a, b, c] == target
+#> Matched positions set :: greedy :: O(n) :: O(1) :: Collect which positions are matched and stop early.
+def solve(triplets, target):
+    good = set()
+    for t in triplets:
+        if any(v > w for v, w in zip(t, target)):
+            continue
+        good |= {i for i in range(3) if t[i] == target[i]}
+        if len(good) == 3:
+            return True
+    return False
+#= [[2,5,3],[1,8,4],[1,7,5]],[2,7,5] => True
+#= [[3,4,5],[4,5,6]],[3,2,5] => False
+#@ partition-labels :: A piece can end only where every letter in it has finished. :: Precompute each letter's last index.
+#> Last index :: greedy :: O(n) :: O(26) :: Stretch the end to the last index of each letter you meet.
+def solve(s):
+    last = {ch: i for i, ch in enumerate(s)}
+    out, start, end = [], 0, 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])
+        if i == end:
+            out.append(i - start + 1)
+            start = i + 1
+    return out
+#> Merge letter intervals :: intervals :: O(n) :: O(26) :: Each letter is an interval [first, last]; overlapping ones merge.
+def solve(s):
+    first, last = {}, {}
+    for i, ch in enumerate(s):
+        first.setdefault(ch, i)
+        last[ch] = i
+    merged = []
+    for ch in first:
+        if merged and first[ch] < merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], last[ch])
+        else:
+            merged.append([first[ch], last[ch]])
+    return [b - a + 1 for a, b in merged]
+#= "ababcbacade" => [9,1,1]
+#= "ab" => [1,1]
+#@ valid-parenthesis-string :: Track the range of possible open brackets instead of one number. :: low never goes below 0; high below 0 means failure.
+#> Two stacks :: stack :: O(n) :: O(n) :: Match ")" with "(" first, then with "*"; leftovers need a later star.
+def solve(s):
+    opens, stars = [], []
+    for i, ch in enumerate(s):
+        if ch == "(":
+            opens.append(i)
+        elif ch == "*":
+            stars.append(i)
+        elif opens:
+            opens.pop()
+        elif stars:
+            stars.pop()
+        else:
+            return False
+    while opens and stars:
+        if opens.pop() > stars.pop():
+            return False
+    return not opens
+#> Greedy range :: greedy :: O(n) :: O(1) :: A star makes the range wider: −1, 0 or +1.
+def solve(s):
+    low = high = 0
+    for ch in s:
+        low += 1 if ch == "(" else -1
+        high += -1 if ch == ")" else 1
+        if high < 0:
+            return False
+        low = max(low, 0)
+    return low == 0
+#= "(*))" => True
+#= "(" => False
+#= "*(" => False
+#@ insert-interval :: Three parts: before, overlapping (merge), after. :: Overlap is start ≤ new end and end ≥ new start.
+#> Append, sort, merge :: sorting :: O(n log n) :: O(n) :: Reuse merge intervals.
+def solve(iv, new):
+    out = []
+    for a, b in sorted(iv + [new]):
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+#> One pass :: intervals :: O(n) :: O(n) :: The input is already sorted, so no sort is needed.
+def solve(iv, new):
+    out, i = [], 0
+    while i < len(iv) and iv[i][1] < new[0]:
+        out.append(iv[i])
+        i += 1
+    while i < len(iv) and iv[i][0] <= new[1]:
+        new = [min(new[0], iv[i][0]), max(new[1], iv[i][1])]
+        i += 1
+    return out + [new] + iv[i:]
+#= [[1,3],[6,9]],[2,5] => [[1,5],[6,9]]
+#= [],[5,7] => [[5,7]]
+#@ merge-intervals :: Sort by start; overlap then only ever happens with the last merged one. :: Take max of the ends; one interval may sit inside another. :: sorted
+#> Compare all repeatedly :: arrays :: O(n²) :: O(n) :: Absorb every overlap into each interval.
+def solve(iv):
+    out = []
+    for a, b in iv:
+        keep = []
+        for x, y in out:
+            if y < a or x > b:
+                keep.append([x, y])
+            else:
+                a, b = min(a, x), max(b, y)
+        out = keep + [[a, b]]
+    return out
+#> Sort by start :: intervals :: O(n log n) :: O(n) :: Sorting turns all-pairs checks into one neighbour check.
+def solve(iv):
+    iv.sort()
+    out = [iv[0]]
+    for a, b in iv[1:]:
+        if a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+#= [[1,3],[2,6],[8,10],[9,12]] => [[1,6],[8,12]]
+#= [[1,4],[2,3]] => [[1,4]]
+#@ non-overlapping-intervals :: Keep the interval that ends first; it leaves the most room. :: Touching ends do not overlap here.
+#> Longest chain DP :: dynamic programming :: O(n²) :: O(n) :: Find the most intervals you can keep.
+def solve(iv):
+    iv.sort()
+    dp = [1] * len(iv)
+    for i in range(len(iv)):
+        for j in range(i):
+            if iv[j][1] <= iv[i][0]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return len(iv) - max(dp)
+#> Sort by end :: greedy :: O(n log n) :: O(1) :: Classic activity selection.
+def solve(iv):
+    iv.sort(key=lambda x: x[1])
+    end, removed = -inf, 0
+    for a, b in iv:
+        if a >= end:
+            end = b
+        else:
+            removed += 1
+    return removed
+#= [[1,2],[2,3],[3,4],[1,3]] => 1
+#= [[1,2],[1,2]] => 1
+#@ minimum-interval-to-include-each-query :: Handle queries in sorted order and keep open intervals in a heap by size. :: Restore the original query order at the end.
+#> Check every interval :: arrays :: O(n · q) :: O(1) :: Direct from the definition.
+def solve(iv, queries):
+    return [min((b - a + 1 for a, b in iv if a <= q <= b), default=-1) for q in queries]
+#> Sort + heap :: heap :: O((n + q) log n) :: O(n + q) :: Each interval enters and leaves the heap once.
+def solve(iv, queries):
+    iv.sort()
+    heap, ans, i = [], {}, 0
+    for q in sorted(queries):
+        while i < len(iv) and iv[i][0] <= q:
+            a, b = iv[i]
+            heapq.heappush(heap, (b - a + 1, b))
+            i += 1
+        while heap and heap[0][1] < q:
+            heapq.heappop(heap)
+        ans[q] = heap[0][0] if heap else -1
+    return [ans[q] for q in queries]
+#= [[1,4],[2,4],[3,6],[4,4]],[2,3,4,5] => [3,3,1,4]
+#= [[1,2]],[5] => [-1]
+#T Math, matrix & bits
+#@ rotate-image :: Rotate 90° = transpose, then reverse each row. :: Do it in place; the inner loop starts at r + 1. :: inplace
+#> New matrix :: matrix :: O(n²) :: O(n²) :: Cell (r, c) moves to (c, n − 1 − r).
+def solve(m):
+    n = len(m)
+    new = [[0] * n for _ in range(n)]
+    for r in range(n):
+        for c in range(n):
+            new[c][n - 1 - r] = m[r][c]
+    m[:] = new
+#> Transpose + reverse :: matrix :: O(n²) :: O(1) :: Two easy in-place moves, no second matrix.
+def solve(m):
+    n = len(m)
+    for r in range(n):
+        for c in range(r + 1, n):
+            m[r][c], m[c][r] = m[c][r], m[r][c]
+    for row in m:
+        row.reverse()
+#= [[1,2],[3,4]] => [[3,1],[4,2]]
+#= [[1,2,3],[4,5,6],[7,8,9]] => [[7,4,1],[8,5,2],[9,6,3]]
+#@ spiral-matrix :: Four walls that move inward after each side. :: Check the walls again before going left and up.
+#> Shrinking walls :: matrix :: O(m · n) :: O(1) extra :: Right, down, left, up, then tighten.
+def solve(m):
+    top, bot, left, right = 0, len(m) - 1, 0, len(m[0]) - 1
+    out = []
+    while top <= bot and left <= right:
+        out += m[top][left:right + 1]
+        top += 1
+        for r in range(top, bot + 1):
+            out.append(m[r][right])
+        right -= 1
+        if top <= bot:
+            for c in range(right, left - 1, -1):
+                out.append(m[bot][c])
+            bot -= 1
+        if left <= right:
+            for r in range(bot, top - 1, -1):
+                out.append(m[r][left])
+            left += 1
+    return out
+#> Peel and rotate :: matrix :: O(m · n) typical :: O(m · n) :: Take the top row, rotate what is left, repeat. Short and easy to remember.
+def solve(m):
+    out = []
+    while m:
+        out += m.pop(0)
+        m = [list(row) for row in zip(*m)][::-1]
+    return out
+#= [[1,2,3],[4,5,6],[7,8,9]] => [1,2,3,6,9,8,7,4,5]
+#= [[1,2]] => [1,2]
+#@ set-matrix-zeroes :: Find the zeros first, change cells later. :: Zeroing while scanning spreads wrong zeros. :: inplace
+#> Remember rows and columns :: matrix :: O(m · n) :: O(m + n) :: Two sets are enough.
+def solve(m):
+    rows = {r for r in range(len(m)) if 0 in m[r]}
+    cols = {c for c in range(len(m[0])) if any(row[c] == 0 for row in m)}
+    for r in range(len(m)):
+        for c in range(len(m[0])):
+            if r in rows or c in cols:
+                m[r][c] = 0
+#> Use the first row and column :: matrix :: O(m · n) :: O(1) :: Store the marks inside the matrix, plus one flag for the first column.
+def solve(m):
+    R, C = len(m), len(m[0])
+    first = any(m[r][0] == 0 for r in range(R))
+    for r in range(R):
+        for c in range(1, C):
+            if m[r][c] == 0:
+                m[r][0] = m[0][c] = 0
+    for r in range(R - 1, -1, -1):
+        for c in range(C - 1, 0, -1):
+            if m[r][0] == 0 or m[0][c] == 0:
+                m[r][c] = 0
+        if first:
+            m[r][0] = 0
+#= [[1,1,1],[1,0,1],[1,1,1]] => [[1,0,1],[0,0,0],[1,0,1]]
+#= [[0,1],[1,1]] => [[0,0],[0,1]]
+#@ happy-number :: Numbers either reach 1 or loop, so this is cycle detection. :: Remember what you have seen, or you loop forever.
+#> Set of seen numbers :: hash set :: O(log n) :: O(log n) :: Stop on a repeat.
+def solve(n):
+    seen = set()
+    while n != 1 and n not in seen:
+        seen.add(n)
+        n = sum(int(d) ** 2 for d in str(n))
+    return n == 1
+#> Fast and slow :: two pointers :: O(log n) :: O(1) :: The linked-list cycle trick without a list.
+def solve(n):
+    def step(x):
+        total = 0
+        while x:
+            x, d = divmod(x, 10)
+            total += d * d
+        return total
+    slow, fast = n, step(n)
+    while fast != 1 and slow != fast:
+        slow = step(slow)
+        fast = step(step(fast))
+    return fast == 1
+#= 19 => True
+#= 2 => False
+#@ plus-one :: A 9 becomes 0 and carries; anything else ends the work. :: All nines need one extra digit.
+#> Through an integer :: math :: O(n) :: O(n) :: Fine in Python, overflows elsewhere.
+def solve(digits):
+    n = int("".join(map(str, digits))) + 1
+    return [int(d) for d in str(n)]
+#> Carry from the right :: arrays :: O(n) :: O(1) :: Usually stops after one step.
+def solve(digits):
+    for i in range(len(digits) - 1, -1, -1):
+        if digits[i] < 9:
+            digits[i] += 1
+            return digits
+        digits[i] = 0
+    return [1] + digits
+#= [1,2,9] => [1,3,0]
+#= [9,9] => [1,0,0]
+#@ multiply-strings :: digit i × digit j lands in positions i + j and i + j + 1. :: Strip leading zeros, but keep one "0".
+#> School method, row by row :: strings :: O(m · n) :: O(m + n) :: Multiply by one digit at a time and add shifted rows.
+def solve(a, b):
+    total = 0
+    for i, d in enumerate(reversed(b)):
+        row, place = 0, 1
+        for x in reversed(a):
+            row += int(x) * int(d) * place
+            place *= 10
+        total += row * 10 ** i
+    return str(total)
+#> Position array :: math :: O(m · n) :: O(m + n) :: No big integers at all; this is what the interviewer wants.
+def solve(a, b):
+    pos = [0] * (len(a) + len(b))
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            cur = int(a[i]) * int(b[j]) + pos[i + j + 1]
+            pos[i + j + 1] = cur % 10
+            pos[i + j] += cur // 10
+    return "".join(map(str, pos)).lstrip("0") or "0"
+#= "12","34" => "408"
+#= "0","99" => "0"
+#@ detect-squares :: Choose the diagonal point; the other two corners are then fixed. :: Count duplicates by multiplying, and skip zero-size squares. :: ops
+#> Check stored points :: hash map :: O(points) :: O(points) :: Every stored point could be the diagonal.
+class Solve:
+    def __init__(self):
+        self.pts, self.count = [], Counter()
+    def add(self, p):
+        self.pts.append(p)
+        self.count[tuple(p)] += 1
+    def count_(self, p):
+        x, y = p
+        return sum(self.count[(a, y)] * self.count[(x, b)]
+                   for a, b in self.pts if a != x and abs(a - x) == abs(b - y))
+#> Only the same column :: hash map :: O(points in the column) :: O(points) :: A same-column point fixes the side length; then test left and right.
+class Solve:
+    def __init__(self):
+        self.col = defaultdict(Counter)
+    def add(self, p):
+        self.col[p[0]][p[1]] += 1
+    def count_(self, p):
+        x, y = p
+        total = 0
+        for b, n in list(self.col[x].items()):
+            d = b - y
+            if d:
+                for a in (x + d, x - d):
+                    if a in self.col:
+                        total += n * self.col[a][y] * self.col[a][b]
+        return total
+#= [],[("add",[3,10]),("add",[11,2]),("add",[3,2]),("count_",[11,10]),("add",[11,2]),("count_",[11,10])] => [None,None,None,1,None,2]
+#@ reverse-integer :: Take the last digit and push it on the result. :: Return 0 outside the 32-bit range, and mind the sign.
+#> String reverse :: strings :: O(log n) :: O(log n) :: Flip the text and restore the sign.
+def solve(x):
+    y = int(str(abs(x))[::-1]) * (-1 if x < 0 else 1)
+    return y if -2 ** 31 <= y < 2 ** 31 else 0
+#> Digit by digit :: math :: O(log n) :: O(1) :: Pure arithmetic, no strings.
+def solve(x):
+    sign, x, out = (-1 if x < 0 else 1), abs(x), 0
+    while x:
+        x, d = divmod(x, 10)
+        out = out * 10 + d
+    out *= sign
+    return out if -2 ** 31 <= out < 2 ** 31 else 0
+#= -120 => -21
+#= 1534236469 => 0
+#@ single-number :: x ^ x = 0, so XOR of everything leaves the single one. :: Works only when all others appear exactly twice.
+#> Hash set :: hash set :: O(n) :: O(n) :: Add on first sight, remove on second.
+def solve(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            seen.remove(x)
+        else:
+            seen.add(x)
+    return seen.pop()
+#> XOR :: bit manipulation :: O(n) :: O(1) :: Pairs cancel each other, order does not matter.
+def solve(nums):
+    out = 0
+    for x in nums:
+        out ^= x
+    return out
+#= [4,1,2,1,2] => 4
+#= [1] => 1
+#@ number-of-1-bits :: n & (n − 1) removes the lowest 1. :: Loop once per 1-bit, not once per bit.
+#> Check each bit :: bit manipulation :: O(32) :: O(1) :: Look at the last bit and shift.
+def solve(n):
+    count = 0
+    while n:
+        count += n & 1
+        n >>= 1
+    return count
+#> Drop the lowest 1 :: bit manipulation :: O(number of 1s) :: O(1) :: Skips all the zeros.
+def solve(n):
+    count = 0
+    while n:
+        n &= n - 1
+        count += 1
+    return count
+#= 11 => 3
+#= 128 => 1
+#@ counting-bits :: bits(i) = bits(i without its last bit) + the last bit. :: i >> 1 is always smaller, so it is already solved.
+#> Count each number :: bit manipulation :: O(n log n) :: O(1) extra :: Reuse number of 1 bits.
+def solve(n):
+    out = []
+    for i in range(n + 1):
+        c, x = 0, i
+        while x:
+            x &= x - 1
+            c += 1
+        out.append(c)
+    return out
+#> Reuse earlier answers :: dynamic programming :: O(n) :: O(1) extra :: dp[i] = dp[i >> 1] + (i & 1).
+def solve(n):
+    dp = [0] * (n + 1)
+    for i in range(1, n + 1):
+        dp[i] = dp[i >> 1] + (i & 1)
+    return dp
+#= 5 => [0,1,1,2,1,2]
+#= 0 => [0]
+#@ reverse-bits :: Take the last bit of n, push it onto the result, 32 times. :: Always do all 32 steps, even when n is 0.
+#> Text reverse :: strings :: O(32) :: O(32) :: Pad to 32 digits and flip.
+def solve(n):
+    return int(format(n, "032b")[::-1], 2)
+#> Shift and build :: bit manipulation :: O(32) :: O(1) :: Pure bit operations.
+def solve(n):
+    out = 0
+    for _ in range(32):
+        out = (out << 1) | (n & 1)
+        n >>= 1
+    return out
+#= 43261596 => 964176192
+#= 0 => 0
+#@ missing-number :: The full sum 0..n minus the actual sum is the missing one. :: n is len(nums), not max(nums).
+#> Sum formula :: math :: O(n) :: O(1) :: n(n + 1) / 2 minus the sum.
+def solve(nums):
+    n = len(nums)
+    return n * (n + 1) // 2 - sum(nums)
+#> XOR indexes and values :: bit manipulation :: O(n) :: O(1) :: Everything cancels except the missing one; it cannot overflow.
+def solve(nums):
+    out = len(nums)
+    for i, x in enumerate(nums):
+        out ^= i ^ x
+    return out
+#= [3,0,1] => 2
+#= [0] => 1
+#@ sum-of-two-integers :: XOR adds without carry; AND shifted left is the carry. :: Python integers are endless, so mask to 32 bits.
+#> Bit by bit adder :: bit manipulation :: O(32) :: O(1) :: The full adder from digital logic.
+def solve(a, b):
+    out = carry = 0
+    for i in range(32):
+        x, y = (a >> i) & 1, (b >> i) & 1
+        out |= (x ^ y ^ carry) << i
+        carry = (x & y) | (carry & (x ^ y))
+    return out if out < 2 ** 31 else out - 2 ** 32
+#> XOR and carry :: bit manipulation :: O(32) :: O(1) :: Repeat until no carry is left; usually only a few rounds.
+def solve(a, b):
+    mask = 0xFFFFFFFF
+    a, b = a & mask, b & mask
+    while b:
+        a, b = a ^ b, ((a & b) << 1) & mask
+    return a if a < 2 ** 31 else ~(a ^ mask)
+#= 2,3 => 5
+#= -2,1 => -1
+#T Dynamic programming: 1D
+#@ climbing-stairs :: ways(n) = ways(n − 1) + ways(n − 2). :: Get the two base cases right.
+#> Memoized recursion :: dynamic programming :: O(n) :: O(n) :: Without the cache this is exponential.
+def solve(n):
+    @cache
+    def ways(k):
+        return 1 if k <= 1 else ways(k - 1) + ways(k - 2)
+    return ways(n)
+#> Two variables :: dynamic programming :: O(n) :: O(1) :: Only the last two answers are needed.
+def solve(n):
+    a, b = 1, 1
+    for _ in range(n - 1):
+        a, b = b, a + b
+    return b
+#= 5 => 8
+#= 1 => 1
+#@ min-cost-climbing-stairs :: Cost to stand here = my cost + the cheaper of the last two. :: The top is one step after the last stair.
+#> Memoized recursion :: dynamic programming :: O(n) :: O(n) :: Cost to reach step i.
+def solve(cost):
+    @cache
+    def reach(i):
+        if i <= 1:
+            return 0
+        return min(reach(i - 1) + cost[i - 1], reach(i - 2) + cost[i - 2])
+    return reach(len(cost))
+#> Two variables :: dynamic programming :: O(n) :: O(1) :: Keep only the last two totals.
+def solve(cost):
+    a = b = 0
+    for c in cost:
+        a, b = b, min(a, b) + c
+    return min(a, b)
+#= [10,15,20] => 15
+#= [1,100,1,1,1,100,1,1,100,1] => 6
+#@ house-robber :: At each house: skip it, or rob it and add the best from two houses back. :: Greedy "every second house" is wrong.
+#> DP array :: dynamic programming :: O(n) :: O(n) :: best[i] = max(best[i − 1], best[i − 2] + nums[i]).
+def solve(nums):
+    best = [0, 0]
+    for x in nums:
+        best.append(max(best[-1], best[-2] + x))
+    return best[-1]
+#> Two variables :: dynamic programming :: O(n) :: O(1) :: The array is only used two steps back.
+def solve(nums):
+    prev = cur = 0
+    for x in nums:
+        prev, cur = cur, max(cur, prev + x)
+    return cur
+#= [2,7,9,3,1] => 12
+#= [2,1,1,2] => 4
+#@ house-robber-ii :: First and last are neighbours, so solve twice: without the first, without the last. :: One house is a special case.
+#> Memoized with a flag :: dynamic programming :: O(n) :: O(n) :: Carry whether the first house was robbed.
+def solve(nums):
+    if len(nums) == 1:
+        return nums[0]
+    @cache
+    def go(i, first):
+        if i >= len(nums) or (i == len(nums) - 1 and first):
+            return 0
+        return max(go(i + 1, first), nums[i] + go(i + 2, first or i == 0))
+    return go(0, False)
+#> House robber twice :: dynamic programming :: O(n) :: O(1) :: Reuse the straight-line solution on two ranges.
+def solve(nums):
+    def line(a):
+        prev = cur = 0
+        for x in a:
+            prev, cur = cur, max(cur, prev + x)
+        return cur
+    return max(nums[0], line(nums[1:]), line(nums[:-1]))
+#= [2,3,2] => 3
+#= [1,2,3,1] => 4
+#@ longest-palindromic-substring :: Every palindrome grows from a centre: a letter or a gap. :: There are 2n − 1 centres; do not forget even lengths.
+#> DP table :: dynamic programming :: O(n²) :: O(n²) :: s[i..j] is a palindrome if the ends match and the inside is one.
+def solve(s):
+    n, best = len(s), s[:1]
+    pal = [[False] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):
+        for j in range(i, n):
+            if s[i] == s[j] and (j - i < 2 or pal[i + 1][j - 1]):
+                pal[i][j] = True
+                if j - i + 1 > len(best):
+                    best = s[i:j + 1]
+    return best
+#> Expand around the centre :: two pointers :: O(n²) :: O(1) :: Same time without the table.
+def solve(s):
+    best = ""
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                l, r = l - 1, r + 1
+            if r - l - 1 > len(best):
+                best = s[l + 1:r]
+    return best
+#= "cbbd" => "bb"
+#= "racecars" => "racecar"
+#@ palindromic-substrings :: Count one for every successful expansion. :: Odd and even centres again.
+#> DP table :: dynamic programming :: O(n²) :: O(n²) :: Count the true cells.
+def solve(s):
+    n, count = len(s), 0
+    pal = [[False] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):
+        for j in range(i, n):
+            if s[i] == s[j] and (j - i < 2 or pal[i + 1][j - 1]):
+                pal[i][j] = True
+                count += 1
+    return count
+#> Expand around the centre :: two pointers :: O(n²) :: O(1) :: No table needed.
+def solve(s):
+    count = 0
+    for c in range(2 * len(s) - 1):
+        l, r = c // 2, (c + 1) // 2
+        while l >= 0 and r < len(s) and s[l] == s[r]:
+            count += 1
+            l, r = l - 1, r + 1
+    return count
+#= "aaa" => 6
+#= "abc" => 3
+#@ decode-ways :: One digit (1–9) or two digits (10–26): add the ways of both. :: A 0 can never stand alone.
+#> Memoized recursion :: dynamic programming :: O(n) :: O(n) :: Ways to decode from position i.
+def solve(s):
+    @cache
+    def ways(i):
+        if i == len(s):
+            return 1
+        if s[i] == "0":
+            return 0
+        total = ways(i + 1)
+        if i + 1 < len(s) and int(s[i:i + 2]) <= 26:
+            total += ways(i + 2)
+        return total
+    return ways(0)
+#> Two variables :: dynamic programming :: O(n) :: O(1) :: Go left to right keeping the last two answers.
+def solve(s):
+    prev, cur = 1, int(s[0] != "0")
+    for i in range(1, len(s)):
+        new = cur if s[i] != "0" else 0
+        if 10 <= int(s[i - 1:i + 1]) <= 26:
+            new += prev
+        prev, cur = cur, new
+    return cur
+#= "226" => 3
+#= "06" => 0
+#= "10" => 1
+#@ coin-change :: Fewest coins for amount a = 1 + the best of a − coin. :: Greedy (largest coin first) fails, for example coins 1, 3, 4 and amount 6.
+#> Bottom-up DP :: dynamic programming :: O(amount · coins) :: O(amount) :: Solve every smaller amount first.
+def solve(coins, amount):
+    dp = [0] + [inf] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a:
+                dp[a] = min(dp[a], dp[a - c] + 1)
+    return dp[amount] if dp[amount] < inf else -1
+#> BFS on amounts :: graphs :: O(amount · coins) :: O(amount) :: Each level is one more coin; the first time you reach the amount is optimal, and you may stop early.
+def solve(coins, amount):
+    level, seen, steps = {0}, {0}, 0
+    while level:
+        if amount in level:
+            return steps
+        level = {a + c for a in level for c in coins if a + c <= amount} - seen
+        seen |= level
+        steps += 1
+    return -1
+#= [1,3,4],6 => 2
+#= [2],3 => -1
+#@ maximum-product-subarray :: Keep the maximum and the minimum: a negative number swaps them. :: Zero resets both.
+#> Brute force :: arrays :: O(n²) :: O(1) :: All subarrays with a running product.
+def solve(nums):
+    best = -inf
+    for i in range(len(nums)):
+        p = 1
+        for j in range(i, len(nums)):
+            p *= nums[j]
+            best = max(best, p)
+    return best
+#> Track both extremes :: dynamic programming :: O(n) :: O(1) :: Today's biggest may come from yesterday's smallest.
+def solve(nums):
+    best = high = low = nums[0]
+    for x in nums[1:]:
+        options = (x, high * x, low * x)
+        high, low = max(options), min(options)
+        best = max(best, high)
+    return best
+#= [2,3,-2,4,-1] => 48
+#= [-2,0,-1] => 0
+#@ word-break :: Position i is reachable if some word ends there and starts at a reachable position. :: Greedy longest-word-first fails.
+#> Memoized recursion :: dynamic programming :: O(n · words · L) :: O(n) :: Can the rest from i be split?
+def solve(s, words):
+    @cache
+    def ok(i):
+        return i == len(s) or any(s.startswith(w, i) and ok(i + len(w)) for w in words)
+    return ok(0)
+#> Bottom-up DP :: dynamic programming :: O(n · L²) :: O(n) :: Only look back as far as the longest word.
+def solve(s, words):
+    words, longest = set(words), max(map(len, words))
+    dp = [True] + [False] * len(s)
+    for i in range(1, len(s) + 1):
+        for j in range(max(0, i - longest), i):
+            if dp[j] and s[j:i] in words:
+                dp[i] = True
+                break
+    return dp[-1]
+#= "applepen",["apple","pen"] => True
+#= "catsandog",["cats","dog","sand","and","cat"] => False
+#@ longest-increasing-subsequence :: Keep the smallest possible tail for every length. :: tails is not the real subsequence, only its length is right.
+#> DP over pairs :: dynamic programming :: O(n²) :: O(n) :: Best ending at i extends a smaller earlier number.
+def solve(nums):
+    dp = [1] * len(nums)
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)
+#> Tails + binary search :: binary search :: O(n log n) :: O(n) :: Replace the first tail that is ≥ x, found with bisect.
+def solve(nums):
+    tails = []
+    for x in nums:
+        i = bisect_left(tails, x)
+        if i == len(tails):
+            tails.append(x)
+        else:
+            tails[i] = x
+    return len(tails)
+#= [10,9,2,5,3,7,101,18] => 4
+#= [7,7] => 1
+#@ partition-equal-subset-sum :: Can some numbers reach exactly half of the total? :: An odd total is an instant no.
+#> Set of reachable sums :: dynamic programming :: O(n · sum) :: O(sum) :: Add each number to every sum you can already make.
+def solve(nums):
+    total = sum(nums)
+    if total % 2:
+        return False
+    sums = {0}
+    for x in nums:
+        sums |= {s + x for s in sums}
+    return total // 2 in sums
+#> 0/1 knapsack array :: dynamic programming :: O(n · sum) :: O(sum) :: Go from high to low so each number is used once.
+def solve(nums):
+    total = sum(nums)
+    if total % 2:
+        return False
+    half = total // 2
+    dp = [True] + [False] * half
+    for x in nums:
+        for s in range(half, x - 1, -1):
+            dp[s] = dp[s] or dp[s - x]
+        if dp[half]:
+            return True
+    return False
+#= [1,5,11,5] => True
+#= [1,2,5] => False
+#T Dynamic programming: 2D
+#@ unique-paths :: Paths to a cell = paths from above + paths from the left. :: The first row and column are all 1.
+#> DP by row :: dynamic programming :: O(m · n) :: O(n) :: One row is enough: add the left cell to the old value.
+def solve(m, n):
+    row = [1] * n
+    for _ in range(m - 1):
+        for c in range(1, n):
+            row[c] += row[c - 1]
+    return row[-1]
+#> Combinatorics :: math :: O(min(m, n)) :: O(1) :: Choose which of the m + n − 2 moves go down.
+def solve(m, n):
+    out = 1
+    for i in range(1, min(m, n)):
+        out = out * (max(m, n) - 1 + i) // i
+    return out
+#= 3,4 => 10
+#= 1,1 => 1
+#@ longest-common-subsequence :: Same letter: take it and move both. Different: move one, take the better. :: Subsequence, not substring: gaps are allowed.
+#> Full table :: dynamic programming :: O(m · n) :: O(m · n) :: dp[i][j] for the suffixes starting at i and j.
+def solve(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            if a[i] == b[j]:
+                dp[i][j] = 1 + dp[i + 1][j + 1]
+            else:
+                dp[i][j] = max(dp[i + 1][j], dp[i][j + 1])
+    return dp[0][0]
+#> One row :: dynamic programming :: O(m · n) :: O(min(m, n)) :: Only the previous row is needed.
+def solve(a, b):
+    if len(b) > len(a):
+        a, b = b, a
+    prev = [0] * (len(b) + 1)
+    for x in a:
+        cur = [0]
+        for j, y in enumerate(b):
+            cur.append(prev[j] + 1 if x == y else max(prev[j + 1], cur[j]))
+        prev = cur
+    return prev[-1]
+#= "abcde","ace" => 3
+#= "ab","cd" => 0
+#@ best-time-to-buy-and-sell-stock-with-cooldown :: Three states each day: holding, just sold, resting. :: You can buy only from resting.
+#> Memoized decisions :: dynamic programming :: O(n) :: O(n) :: On each day: act or wait.
+def solve(prices):
+    @cache
+    def go(i, holding):
+        if i >= len(prices):
+            return 0
+        wait = go(i + 1, holding)
+        if holding:
+            return max(wait, prices[i] + go(i + 2, False))
+        return max(wait, go(i + 1, True) - prices[i])
+    return go(0, False)
+#> State machine :: dynamic programming :: O(n) :: O(1) :: Three numbers updated each day.
+def solve(prices):
+    hold, sold, rest = -inf, 0, 0
+    for p in prices:
+        hold, sold, rest = max(hold, rest - p), hold + p, max(rest, sold)
+    return max(sold, rest)
+#= [1,2,3,0,2] => 3
+#= [1] => 0
+#@ coin-change-ii :: Count combinations: coins in the outer loop, amounts inside. :: Swap the loops and you count orders instead.
+#> Memoized choices :: dynamic programming :: O(coins · amount) :: O(coins · amount) :: Use this coin again or move to the next.
+def solve(amount, coins):
+    @cache
+    def ways(i, left):
+        if left == 0:
+            return 1
+        if i == len(coins) or left < 0:
+            return 0
+        return ways(i, left - coins[i]) + ways(i + 1, left)
+    return ways(0, amount)
+#> One array :: dynamic programming :: O(coins · amount) :: O(amount) :: Each coin improves the same row.
+def solve(amount, coins):
+    dp = [1] + [0] * amount
+    for c in coins:
+        for a in range(c, amount + 1):
+            dp[a] += dp[a - c]
+    return dp[amount]
+#= 5,[1,2,5] => 4
+#= 3,[2] => 0
+#@ target-sum :: Give each number + or −; many paths share the same running sum. :: Zeros count twice, because +0 and −0 are different.
+#> Map of sums :: dynamic programming :: O(n · sum) :: O(sum) :: For every reachable sum store the number of ways.
+def solve(nums, target):
+    ways = {0: 1}
+    for x in nums:
+        nxt = defaultdict(int)
+        for s, n in ways.items():
+            nxt[s + x] += n
+            nxt[s - x] += n
+        ways = nxt
+    return ways.get(target, 0)
+#> Subset sum :: dynamic programming :: O(n · sum) :: O(sum) :: The plus group must equal (total + target) / 2, so it is a knapsack count.
+def solve(nums, target):
+    total = sum(nums) + target
+    if total % 2 or total < 0:
+        return 0
+    half = total // 2
+    dp = [1] + [0] * half
+    for x in nums:
+        for s in range(half, x - 1, -1):
+            dp[s] += dp[s - x]
+    return dp[half]
+#= [1,1,1],1 => 3
+#= [1],2 => 0
+#@ interleaving-string :: State = how many letters are used from each string. :: Check the lengths first.
+#> Memoized recursion :: dynamic programming :: O(m · n) :: O(m · n) :: The next letter comes from a or from b.
+def solve(a, b, c):
+    if len(a) + len(b) != len(c):
+        return False
+    @cache
+    def ok(i, j):
+        if i + j == len(c):
+            return True
+        return (i < len(a) and a[i] == c[i + j] and ok(i + 1, j)) or \
+               (j < len(b) and b[j] == c[i + j] and ok(i, j + 1))
+    return ok(0, 0)
+#> One row :: dynamic programming :: O(m · n) :: O(n) :: Fill the table row by row in one list.
+def solve(a, b, c):
+    if len(a) + len(b) != len(c):
+        return False
+    dp = [False] * (len(b) + 1)
+    for i in range(len(a) + 1):
+        for j in range(len(b) + 1):
+            if i == j == 0:
+                dp[j] = True
+                continue
+            up = i > 0 and dp[j] and a[i - 1] == c[i + j - 1]
+            left = j > 0 and dp[j - 1] and b[j - 1] == c[i + j - 1]
+            dp[j] = up or left
+    return dp[-1]
+#= "ab","cd","acbd" => True
+#= "ab","cd","abdc" => False
+#@ longest-increasing-path-in-a-matrix :: The path strictly increases, so it can never loop: DFS with a cache. :: No visited set is needed.
+#> DFS + memo :: dynamic programming :: O(m · n) :: O(m · n) :: Longest path starting at each cell, computed once.
+def solve(m):
+    R, C = len(m), len(m[0])
+    @cache
+    def go(r, c):
+        best = 1
+        for x, y in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= x < R and 0 <= y < C and m[x][y] > m[r][c]:
+                best = max(best, 1 + go(x, y))
+        return best
+    return max(go(r, c) for r in range(R) for c in range(C))
+#> Fill from large to small :: dynamic programming :: O(m · n · log(m · n)) :: O(m · n) :: Sort the cells so bigger neighbours are ready first. No recursion.
+def solve(m):
+    R, C = len(m), len(m[0])
+    dp = [[1] * C for _ in range(R)]
+    for v, r, c in sorted(((m[r][c], r, c) for r in range(R) for c in range(C)), reverse=True):
+        for x, y in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= x < R and 0 <= y < C and m[x][y] > v:
+                dp[r][c] = max(dp[r][c], 1 + dp[x][y])
+    return max(map(max, dp))
+#= [[9,9,4],[6,6,8],[2,1,1]] => 4
+#= [[1]] => 1
+#@ distinct-subsequences :: If letters match, either use this one or skip it: add both. :: The empty target has exactly one way.
+#> Memoized recursion :: dynamic programming :: O(m · n) :: O(m · n) :: Ways to make t[j:] from s[i:].
+def solve(s, t):
+    @cache
+    def ways(i, j):
+        if j == len(t):
+            return 1
+        if i == len(s):
+            return 0
+        total = ways(i + 1, j)
+        if s[i] == t[j]:
+            total += ways(i + 1, j + 1)
+        return total
+    return ways(0, 0)
+#> One row, right to left :: dynamic programming :: O(m · n) :: O(n) :: Update backwards so each letter of s is used once.
+def solve(s, t):
+    dp = [1] + [0] * len(t)
+    for ch in s:
+        for j in range(len(t), 0, -1):
+            if t[j - 1] == ch:
+                dp[j] += dp[j - 1]
+    return dp[-1]
+#= "rabbb","rabb" => 3
+#= "a","b" => 0
+#@ edit-distance :: Letters match: free. Otherwise 1 + the best of insert, delete, replace. :: The first row and column count pure inserts and deletes.
+#> Full table :: dynamic programming :: O(m · n) :: O(m · n) :: dp[i][j] turns the first i letters into the first j.
+def solve(a, b):
+    dp = [[i + j if i * j == 0 else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+    return dp[-1][-1]
+#> One row :: dynamic programming :: O(m · n) :: O(n) :: Keep only the previous row.
+def solve(a, b):
+    prev = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i]
+        for j, y in enumerate(b, 1):
+            cur.append(prev[j - 1] if x == y else 1 + min(prev[j], cur[j - 1], prev[j - 1]))
+        prev = cur
+    return prev[-1]
+#= "horse","ros" => 3
+#= "","ab" => 2
+#@ burst-balloons :: Decide which balloon bursts LAST in a range; then its neighbours are fixed. :: Thinking about the first burst makes the halves depend on each other.
+#> Memoized intervals :: dynamic programming :: O(n³) :: O(n²) :: Best for the open range (l, r).
+def solve(nums):
+    a = [1] + nums + [1]
+    @cache
+    def go(l, r):
+        return max((a[l] * a[k] * a[r] + go(l, k) + go(k, r) for k in range(l + 1, r)), default=0)
+    return go(0, len(a) - 1)
+#> Bottom-up by length :: dynamic programming :: O(n³) :: O(n²) :: Small ranges first; same complexity, but much faster in practice.
+def solve(nums):
+    a = [1] + nums + [1]
+    n = len(a)
+    dp = [[0] * n for _ in range(n)]
+    for size in range(2, n):
+        for l in range(n - size):
+            r = l + size
+            for k in range(l + 1, r):
+                dp[l][r] = max(dp[l][r], dp[l][k] + dp[k][r] + a[l] * a[k] * a[r])
+    return dp[0][-1]
+#= [3,1,5] => 35
+#= [3,1,5,8] => 167
+#@ regular-expression-matching :: A star means: skip the pair, or use it once and stay. :: Look at the character before the star; they belong together.
+#> Memoized recursion :: dynamic programming :: O(m · n) :: O(m · n) :: Match s[i:] with p[j:].
+def solve(s, p):
+    @cache
+    def ok(i, j):
+        if j == len(p):
+            return i == len(s)
+        first = i < len(s) and p[j] in (s[i], ".")
+        if j + 1 < len(p) and p[j + 1] == "*":
+            return ok(i, j + 2) or (first and ok(i + 1, j))
+        return first and ok(i + 1, j + 1)
+    return ok(0, 0)
+#> Bottom-up table :: dynamic programming :: O(m · n) :: O(m · n) :: The same rule from the end, without recursion.
+def solve(s, p):
+    dp = [[False] * (len(p) + 1) for _ in range(len(s) + 1)]
+    dp[-1][-1] = True
+    for i in range(len(s), -1, -1):
+        for j in range(len(p) - 1, -1, -1):
+            first = i < len(s) and p[j] in (s[i], ".")
+            if j + 1 < len(p) and p[j + 1] == "*":
+                dp[i][j] = dp[i][j + 2] or (first and dp[i + 1][j])
+            else:
+                dp[i][j] = first and dp[i + 1][j + 1]
+    return dp[0][0]
+#= "aab","c*a*b" => True
+#= "aa","a" => False

@@ -1,0 +1,547 @@
+#K python|Python, your path step 2|0|0.22|The codebasics videos 19 to 34 your path asks for, then testing and NumPy.
+#L Exceptions done properly|yt:WIqX3kDxDKE
+raise signals a problem, try/except handles it, finally always runs. Catch the narrowest error you can handle; a bare except hides bugs. Make your own exception class when callers need to tell your errors apart.
+```
+class LowBalance(Exception): pass
+
+def pay(balance, price):
+    if price > balance:
+        raise LowBalance(f"need {price - balance} more")
+    return balance - price
+```
+do: Write a function that opens a file, returns its line count, and raises your own EmptyFile error for an empty file.
+q: When does the finally block run?|*Always, error or not|Only after an error|Only without an error|finally is for cleanup, so it runs on success, on failure and even after return.
+#L Iterators and generators|yt:ffFRuB03qLE|yt:66HNCg7_gfE
+An iterator gives one value at a time through next(). A generator function writes one for you: yield pauses the function and keeps its state. It uses constant memory, so you can process a 50 GB log on a small laptop.
+```
+def errors(path):
+    with open(path) as f:
+        for line in f:
+            if "ERROR" in line:
+                yield line.rstrip()
+```
+do: Write a generator for Fibonacci numbers and take the first 10 with itertools.islice.
+q: What is the main benefit of a generator over a list?|*It produces values lazily, using little memory|It is always faster|It can be read many times|A generator is consumed once and holds only its current state.
+#L Comprehensions and sets|yt:fz2PKpPdlRo|yt:RD6JionMlXM
+A comprehension is a loop that builds a collection in one line: [f(x) for x in xs if ok(x)]. Use it when it reads clearly; use a normal loop when there are side effects. Sets give O(1) membership and fast union, intersection and difference.
+```
+squares = {x: x * x for x in range(5)}
+common = set(a) & set(b)
+```
+do: Rewrite three loops from your old code as comprehensions, and undo the one that became harder to read.
+q: What does {x % 3 for x in range(10)} give?|*{0, 1, 2}|[0, 1, 2]|A dict with 10 keys|Curly braces with single values build a set, which drops repeats.
+#L Command-line programs with argparse|yt:OxpBMNalsDM
+argparse turns a script into a real tool: it reads arguments, checks types and writes --help for you. Every DevOps script you write should have it.
+```
+import argparse
+p = argparse.ArgumentParser()
+p.add_argument("path")
+p.add_argument("--top", type=int, default=10)
+args = p.parse_args()
+```
+do: Build wordcount.py that takes a file and --top N and prints the N most common words.
+q: How do you make an option required to be an integer?|*type=int|check=int|int=True|argparse converts the text and prints a clean error if it fails.
+#L Decorators|yt:IVWZxr0kOyI
+A decorator takes a function and returns a new one that adds behaviour: timing, caching, retries, login checks. @timer above def f means f = timer(f). Use functools.wraps to keep the original name.
+```
+def timer(fn):
+    @functools.wraps(fn)
+    def run(*a, **k):
+        t = time.perf_counter()
+        try: return fn(*a, **k)
+        finally: print(fn.__name__, time.perf_counter() - t)
+    return run
+```
+do: Write @retry(times=3) that calls a function again when it raises.
+q: @cache above def f is the same as|*f = cache(f)|cache = f(cache)|f(cache)|A decorator is just a function applied to your function.
+#L Threads and the GIL|yt:PJ4t2U15ACo
+Standard CPython lets one thread run Python code at a time (the GIL). Threads still help when the work is waiting: network, disk, database. For heavy calculation they do not. Shared data needs a Lock.
+```
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(10) as ex:
+    pages = list(ex.map(download, urls))
+```
+do: Download 20 web pages one by one, then with 10 threads, and write down both times.
+q: Which job gets faster with threads in standard Python?|*Downloading 100 files|Summing 1 billion numbers|Sorting a big list|Downloads spend their time waiting, and waiting releases the GIL.
+#L Multiprocessing: sharing, queues, locks, pools|yt:Lu5LrKh1Zno|yt:uWbSc84he2Q|yt:sp7EhjLkFY4|yt:POL7n754JTc|yt:_1ZwkCY9wxk
+Processes each have their own Python and memory, so they really run in parallel on several cores. The cost: data must be copied between them. Share with Queue, Value or Array, protect shared values with Lock, and use Pool.map for "same function, many inputs".
+```
+from multiprocessing import Pool
+if __name__ == "__main__":
+    with Pool() as p:
+        print(p.map(count_primes, ranges))
+```
+do: Count primes up to 5 million with 1 process and with Pool, and compare the times.
+q: Why is the if __name__ == "__main__" guard needed on Windows?|*Each child imports your file again and would start more children|It makes it faster|Pool cannot be imported otherwise|Windows starts fresh processes that re-import the main file.
+#L Testing with pytest|yt:l32bsaIDoWk|yt:IVrGz8w0H8c|yt:2EGgtlf7BN0
+A test is a function named test_ with an assert. Fixtures prepare things tests need. Parametrize runs one test on many inputs. Tests let you change code without fear, and that is what separates seniors from juniors.
+```
+@pytest.mark.parametrize("s,want", [("aba", True), ("ab", False)])
+def test_palindrome(s, want):
+    assert is_palindrome(s) == want
+```
+do: Write 5 parametrized cases for one LeetCode solution, including the empty input.
+q: What is a fixture for?|*Preparing data or resources that tests need|Skipping slow tests|Measuring speed|Fixtures set up, hand over, and clean up.
+#L NumPy basics|yt:rN0TREj8G7U|yt:a8aDcLk4vRc|yt:_d_Ka-ks2a0
+A NumPy array stores one type in one block of memory and runs loops in C, often 10 to 100 times faster than Python lists. Think in whole arrays, not in loops. Embeddings in AI are just NumPy-style vectors.
+```
+a = np.array([3, 9, 1])
+a[a > 2] * 10          # [30 90]
+a @ a                  # dot product
+```
+do: Compute the cosine similarity of two vectors with NumPy and without it.
+q: What does a[a > 2] do?|*Keeps the values larger than 2|Returns True or False|Changes values to 2|A boolean array used as an index acts as a filter.
+#K ai|AI engineer path|0.15|1|Steps 5 to 15 of your path, from prompts to agents and your capstone.
+#L Prompt engineering for developers|s:prompt engineering for developers course
+Treat a prompt like a function: clear task, needed context, output format, examples. Give a few examples when the format matters. Ask for JSON and validate it. Test prompts on a saved set of cases, not on one lucky try.
+do: Write a prompt that turns a messy job post into JSON (title, skills, salary) and test it on 5 posts.
+q: What improves reliability the most?|*Testing on a fixed set of examples|Writing in capitals|Longer prompts|Without a test set you cannot tell whether a change helped.
+#L LLM fundamentals: tokens, context, sampling|s:how large language models work tokens transformers explained
+A model reads tokens (pieces of words) and predicts the next one, again and again. The context window is all it can see. Temperature controls how random the choice is. It can sound sure and be wrong, so check facts outside the model.
+do: Count the tokens of one page of text and estimate what 1,000 such requests cost with your provider's price list.
+q: Why can a model give a wrong answer confidently?|*It predicts likely text, it does not look up truth|It is lying|The context is too short|Likely and true are often the same, but not always.
+#L Transformers and attention|s:attention mechanism transformer visual explanation
+Attention lets each token look at every other token and decide what matters: "it" can find the noun it refers to. Stack many layers and you get a transformer. Cost grows quickly with length, which is why context is limited.
+do: Draw the path of one sentence: text → tokens → vectors → attention → next token.
+q: What does attention compute?|*How much each token should use every other token|The length of the text|The next training batch|It is a weighted mix of information from other positions.
+#L Call an LLM API from Python|s:python llm api tutorial streaming tool use
+Keep the key in an environment variable, never in code. Set a timeout, retry on rate limits with growing waits, log tokens and cost. Stream long answers so users are not staring at nothing.
+```
+key = os.environ["API_KEY"]        # never write the key here
+for wait in (1, 2, 4, 8):
+    try: return call(prompt, timeout=30)
+    except RateLimit: time.sleep(wait)
+```
+do: Build a command-line chat that remembers the conversation and prints the token count.
+q: Where does the API key belong?|*In an environment variable or secret manager|In the source code|In the README|Keys in git history leak even after you delete them.
+#L Embeddings and vector databases|s:embeddings vector database explained python
+An embedding turns text into a vector so that similar meanings sit close together. A vector database finds the nearest vectors quickly with an approximate index such as HNSW. Save the text and its source with each vector.
+do: Embed 20 sentences and print the 3 most similar to a question.
+q: What does "approximate" nearest neighbour give up?|*A little accuracy for a lot of speed|Speed for accuracy|Storage|Checking every vector is exact but slow at millions of items.
+#L RAG from scratch|s:rag from scratch python tutorial
+Retrieval-augmented generation: split documents into chunks, embed them, find the best chunks for a question, and give them to the model with the instruction to answer only from them and cite. Most RAG failures are retrieval failures, so check what was retrieved first.
+do: Build RAG over your own notes folder without a framework, in under 150 lines.
+q: The answer is wrong. What do you check first?|*Whether the right chunk was retrieved|The temperature|A bigger model|If the needed text never reached the model, no model can fix it.
+#L Better RAG and evaluation|s:rag evaluation hybrid search reranking
+Combine keyword and vector search, then rerank the results. Overlap chunks a little. Build 30 question–answer pairs and measure: was the right chunk found, is the answer supported by it? Change one thing at a time.
+do: Create 20 test questions for your RAG and record the score before and after adding reranking.
+q: What does a reranker do?|*Reorders found chunks by true relevance to the question|Trains the model|Compresses vectors|It is slower but smarter, so you run it only on the top results.
+#L LangChain series|s:codebasics langchain series
+LangChain gives ready parts: models, prompts, retrievers, output parsers, tools. Chain them as prompt | model | parser. Because you built RAG by hand first, you will know what it hides and when to drop it.
+do: Rebuild your own RAG in LangChain and note what became shorter and what became harder to debug.
+q: When is a framework a bad idea?|*When it hides logic you must control or debug|Always|When the project is big|Frameworks save time only while their choices match yours.
+#L LangChain projects|s:langchain project end to end python
+Build two real things: a chat over PDFs, and a data extractor that returns validated JSON. Add an upload page, error handling, logging and a README with a picture.
+do: Put one project on GitHub with a README a stranger can follow in 5 minutes.
+q: What makes a portfolio project convincing?|*It runs, is explained, and shows decisions|Many libraries|A long name|Reviewers spend about two minutes; help them.
+#L LangGraph: agents as graphs|s:langgraph tutorial python agents
+LangGraph models an agent as nodes (steps) and edges (what happens next) around a shared state. That makes loops, retries, human approval and saved progress explicit, instead of hidden in one big loop.
+do: Build a graph: plan → search → write → review, where review can send it back once.
+q: Why use a graph instead of a simple while loop?|*State, branching and resuming are explicit|It needs less memory|It avoids using a model|You can pause, inspect and continue at any node.
+#L MCP: Model Context Protocol|s:model context protocol build server python
+MCP is an open standard that connects AI apps to outside tools and data. A server offers tools (actions), resources (data) and prompts; any MCP client can use them. Write the connector once instead of once per app.
+do: Write an MCP server with one tool that searches your solutions folder.
+q: What are the three things an MCP server can offer?|*Tools, resources, prompts|Models, tokens, keys|Agents, users, chats|Tools act, resources give data, prompts are reusable templates.
+#L Agent SDK|s:agent sdk tutorial build ai agent python
+An agent is a model in a loop: think, call a tool, read the result, repeat until done. An SDK gives the loop, tools, permissions and tracing. Give few, well-described tools; limit steps and spending; ask a human before risky actions.
+do: Build an agent with 3 tools (read file, run tests, write note) and a limit of 10 steps.
+q: What is the first safety rule for agents?|*Limit what tools can do and require approval for risky ones|Use a bigger model|Hide errors|The model will make mistakes; permissions decide how much they cost.
+#L A2A: agent to agent|s:agent2agent protocol a2a tutorial
+A2A lets agents from different teams or companies work together. Each publishes an agent card (what it can do, where, how to log in). Others send it tasks and receive messages and results. MCP connects an agent to tools; A2A connects agents to each other.
+do: Run two small agents where one asks the other to do a task, and print the messages.
+q: MCP or A2A: your agent needs a database tool|*MCP|A2A|Neither|MCP is for tools and data, A2A is for other agents.
+#L Capstone: your AI agent project|s:ai agent capstone project ideas
+Choose one real problem you have. Build it end to end: retrieval, tools, an agent loop, evaluation, a small web UI, Docker, CI and monitoring. Small and finished beats big and broken.
+do: Write one page: problem, user, architecture drawing, how you will measure success. Then build the smallest version in one week.
+q: What should you build first?|*The smallest version that works end to end|The user interface|The biggest feature|A thin full slice shows the real problems early.
+#K shell|Linux and shell|0|0.55|The commands you will use every working day.
+#L Moving around and reading files|s:linux command line for beginners
+Everything is a file in one tree that starts at /. pwd shows where you are, ls -lah lists, cd moves, less reads big files, tail -f follows a growing log.
+```
+ls -lah /var/log
+less app.log          # / to search, q to quit
+tail -n 50 -f app.log
+```
+do: In WSL or a Linux machine, find the five biggest items in your home folder with du -sh * | sort -h | tail -5.
+q: Which command follows a log live?|*tail -f|cat -f|head -f|-f means follow: new lines appear as they are written.
+#L Pipes and redirection|s:linux pipes redirection explained
+Every program has input (0), output (1) and errors (2). | sends output into the next program. > overwrites a file, >> appends, 2>&1 joins errors to output. Small tools joined together solve big problems.
+```
+cat access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head
+```
+do: Explain each part of that line aloud, then run it on any log.
+q: What does 2>&1 do?|*Sends errors to the same place as output|Runs it twice|Deletes errors|Stream 2 (errors) is pointed at stream 1 (output).
+#L grep and find|s:grep find command tutorial linux
+grep searches inside files, find searches for files. grep -rn shows file and line. find takes tests like -name, -size, -mtime and can act on each result.
+```
+grep -rn "TODO" src/
+grep -v DEBUG app.log | grep -c ERROR
+find . -name "*.py" -mtime -7
+find . -size +100M
+```
+do: Find every Python file you changed this week that contains "print(".
+q: Which flag makes grep show lines that do NOT match?|*-v|-n|-r|-v inverts the match.
+#L sed, awk and cut|s:sed awk tutorial practical examples
+sed edits text streams, awk works with columns, cut takes simple columns. Learn three patterns well and you cover most cases.
+```
+sed 's/old/new/g' file            # print with replacement
+awk '{print $1, $NF}' file        # first and last column
+awk '{s += $3} END {print s}' f   # sum column 3
+```
+do: From a CSV, print the average of one numeric column using only awk.
+q: What is $NF in awk?|*The last column|The file name|The line number|NF is the number of fields, so $NF is the last one.
+#L Permissions and users|s:linux file permissions chmod chown explained
+Each file has read, write, execute for owner, group and others. 755 means rwx r-x r-x: r=4, w=2, x=1. Avoid 777. Use sudo for one command instead of living as root.
+```
+chmod 755 run.sh
+chown app:app /srv/app
+chmod 600 ~/.ssh/id_ed25519
+```
+do: Work out 640 and 700 on paper, then check with ls -l.
+q: Permission 640 means|*Owner read and write, group read, others nothing|Everyone can read|Only group can write|6 = 4+2, 4 = read, 0 = nothing.
+#L Processes and resources|s:linux processes ps top kill explained
+ps aux lists processes, top or htop shows them live. kill asks politely (SIGTERM), kill -9 forces (SIGKILL) and gives no chance to clean up. free -h shows memory, df -h disks.
+```
+ps aux | grep python
+kill 4242            # try this first
+lsof -i :8000        # who uses port 8000?
+```
+do: Start python -m http.server, find its process by port, and stop it properly.
+q: Why try kill before kill -9?|*The program can save and close cleanly|It is faster|-9 needs root|SIGTERM can be handled, SIGKILL cannot.
+#L Bash scripts that do not break|s:bash scripting tutorial set -euo pipefail
+Begin with set -euo pipefail: stop on errors, on unset variables, and on failures inside pipes. Always quote "$var". Check arguments and print a usage line.
+```
+#!/usr/bin/env bash
+set -euo pipefail
+src="${1:?usage: backup.sh FOLDER}"
+tar -czf "backup-$(date +%F).tar.gz" "$src"
+```
+do: Write backup.sh that keeps only the 7 newest backups.
+q: Why write "$file" with quotes?|*Names with spaces stay one argument|It runs faster|It expands *|Without quotes the shell splits at spaces.
+#L Loops, conditions and functions|s:bash loops if functions tutorial
+Bash is glue. Use [[ ]] for tests, for loops over files, while read for lines, and functions for repeated parts. When it grows past about 100 lines, switch to Python.
+```
+for f in *.log; do
+  [[ -s "$f" ]] || continue
+  gzip "$f"
+done
+```
+do: Write a script that checks a list of URLs and prints the ones that do not answer 200.
+q: What does [[ -s file ]] test?|*The file exists and is not empty|It is a symlink|It is a script|-f tests existence, -s also needs size above zero.
+#L SSH and remote work|s:ssh keys config tutorial
+SSH logs in with a key pair: the public key goes on the server, the private key never leaves your machine. ~/.ssh/config gives servers short names. tmux keeps your work running when the connection drops.
+```
+ssh-keygen -t ed25519
+ssh-copy-id user@server
+scp file user@server:/tmp/
+```
+do: Create a key, add it to GitHub, and test with ssh -T git@github.com.
+q: Which key goes on the server?|*The public one|The private one|Both|The private key proves who you are, so it stays with you.
+#L Networking commands|s:linux networking commands curl dig ss
+Debug in order: does the name resolve (dig), does the host answer (ping), is the port open (nc or ss), what does the service say (curl -v)?
+```
+dig +short example.com
+curl -sS -o /dev/null -w "%{http_code} %{time_total}\n" https://example.com
+ss -tlnp
+```
+do: Take any website and walk through all four checks.
+q: curl says "Could not resolve host". Which layer failed?|*DNS|TLS|The application|The name was never turned into an IP address.
+#L Services and logs with systemd|s:systemd service tutorial journalctl
+systemd starts programs at boot and restarts them after a crash. journalctl reads their logs. A service file needs a command, a user and a restart rule.
+```
+systemctl status nginx
+journalctl -u nginx --since "1 hour ago"
+systemctl enable --now myapp
+```
+do: Write a service file for a small Python web app, kill the process, and watch it return.
+q: What does enable do?|*Starts the service at boot|Starts it now|Allows editing|start is for now, enable is for every boot.
+#L Cron and automation|s:cron jobs tutorial linux
+Five fields: minute, hour, day of month, month, weekday. 0 3 * * * is every day at 3:00. Cron has a tiny environment, so use full paths and save the output to a log.
+```
+0 3 * * *  /home/me/backup.sh >> /home/me/backup.log 2>&1
+```
+do: Schedule your backup script and check the log tomorrow morning.
+q: What does */15 * * * * mean?|*Every 15 minutes|At 15:00|On the 15th|*/15 in the first field steps through the minutes.
+#K cs|Backend, databases and CS core|0.1|0.85|What every engineer is expected to know.
+#L Git beyond add and commit|s:git rebase branching workflow explained
+A commit is a snapshot with a parent; a branch is only a movable name. Merge joins histories, rebase rewrites yours on top of new work. Never rebase commits others already use. git reflog can rescue almost anything.
+```
+git switch -c feature/login
+git rebase main
+git reflog
+git bisect start
+```
+do: Make a conflict on purpose with two branches and solve it by hand.
+q: When is a rebase dangerous?|*On commits other people already pulled|On a private branch|On small commits|It makes new commits, so others keep the old ones.
+#L HTTP from request to response|s:http explained for backend developers
+A request has a method, path, headers and body; a response has a status, headers and body. GET reads, POST creates, PUT replaces, PATCH edits, DELETE removes. 2xx fine, 3xx elsewhere, 4xx your mistake, 5xx theirs.
+do: Use curl -v on an API and label every line of the output.
+q: Which status fits "you are logged in but not allowed"?|*403|401|404|401 means "I do not know who you are", 403 means "I know, and no".
+#L Design a clean REST API|s:rest api design best practices
+Use nouns for paths and methods for actions: POST /orders, GET /orders/42. Paginate lists. Return the same error shape everywhere. Make retries safe with an idempotency key. Version before you break anyone.
+do: Design the endpoints for a food delivery app on one page.
+q: Why use an idempotency key on a payment?|*A retry will not charge twice|It encrypts data|It is faster|The server recognises the repeated key and returns the first result.
+#L Build an API with FastAPI|s:fastapi tutorial python crud
+FastAPI uses type hints to validate input and write documentation at /docs. Keep three layers: route, business logic, database. Test with its TestClient.
+```
+class Item(BaseModel):
+    name: str
+    price: float
+
+@app.post("/items", status_code=201)
+def create(item: Item):
+    return save(item)
+```
+do: Build a notes API with create, list, delete and 5 tests.
+q: What happens when price is "abc"?|*FastAPI returns 422 by itself|It crashes|It saves 0|Pydantic validates before your function runs.
+#L SQL you will really use|s:sql tutorial joins group by window functions
+SELECT, WHERE, JOIN, GROUP BY, HAVING, ORDER BY. INNER JOIN keeps matches, LEFT JOIN keeps all left rows. WHERE filters rows, HAVING filters groups. Window functions rank without collapsing rows.
+```
+SELECT customer_id, SUM(total) AS spent
+FROM orders WHERE status = 'paid'
+GROUP BY customer_id HAVING SUM(total) > 100
+ORDER BY spent DESC;
+```
+do: Solve 5 SQL problems on LeetCode's free SQL list.
+q: Find customers with no orders. Which join?|*LEFT JOIN and check for NULL|INNER JOIN|CROSS JOIN|LEFT JOIN keeps customers even when no order matches.
+#L Indexes and slow queries|s:database indexing explained b-tree explain analyze
+An index is a sorted structure (usually a B-tree) that turns a full scan into a few steps. It speeds reads, slows writes and uses space. In a (a, b) index, filtering only by b usually does not help. Always read EXPLAIN ANALYZE.
+do: Make a table with 1 million rows, time a query, add an index, and time it again.
+q: Your index is (country, city). Which filter uses it well?|*country = 'PK'|city = 'Lahore'|Neither|The index is sorted by country first, like a phone book by surname.
+#L Transactions and isolation|s:acid transactions isolation levels explained
+ACID: all or nothing, rules kept, no interference, survives a crash. Weak isolation allows strange reads; strong isolation costs speed. "Read, then write" on a balance needs a lock or an atomic update.
+```
+BEGIN;
+UPDATE accounts SET bal = bal - 100 WHERE id = 1 AND bal >= 100;
+UPDATE accounts SET bal = bal + 100 WHERE id = 2;
+COMMIT;
+```
+do: Open two database sessions and create a lost update, then fix it.
+q: Power fails between the two updates. What do you see?|*Neither change|Only the first|Both|Without COMMIT nothing counts: that is atomicity.
+#L Operating systems: processes, memory, scheduling|s:operating systems processes threads virtual memory explained
+A process owns memory, threads share it. The scheduler switches between them. Virtual memory gives each process its own address space; touching a page that is on disk is a slow page fault. Deadlock needs four things at once; always locking in the same order breaks one of them.
+do: Write two threads that deadlock with two locks, then fix it by ordering the locks.
+q: What is shared between threads of one process?|*Memory|Stacks|Nothing|Heap memory is shared, each thread has its own stack.
+#L Networking: TCP, UDP, DNS, TLS|s:networking fundamentals tcp udp dns tls
+TCP delivers in order and resends losses; UDP just sends. DNS turns names into addresses. TLS checks the server's identity and encrypts. "What happens when you type a URL" uses all of them.
+do: Explain that question aloud in 3 minutes and record yourself.
+q: Why do live calls often use UDP?|*Late data is useless, so resending does not help|It is encrypted|It is more reliable|A lost word is better than a delayed conversation.
+#L Clean code and SOLID|s:solid principles python examples
+Good names, small functions, one reason to change, few surprises. Depend on small interfaces so parts can be swapped in tests. Do not add patterns before you need them: simple code is a senior skill.
+do: Take your ugliest function and split it until each part has an honest name.
+q: What does single responsibility mean?|*One reason to change|One function per file|One developer|If tax rules and email text both change it, it does two jobs.
+#L Design patterns that matter|s:design patterns python strategy observer factory
+Strategy swaps behaviour, Factory hides creation, Observer sends events, Adapter fits a foreign interface, Decorator adds a layer. Learn the problem each one solves, not the diagram.
+do: Replace a long if/elif chain in your code with a dictionary of functions (that is Strategy).
+q: You must support 4 payment providers. Which pattern?|*Strategy with an adapter per provider|Singleton|Observer|One interface, one adapter each, chosen at run time.
+#L Security basics|s:owasp top 10 explained developers
+Never trust input. Use parameterised queries against SQL injection, escape output against XSS, hash passwords with argon2 or bcrypt, keep secrets out of git, give least privilege, update dependencies.
+```
+cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+```
+do: Search one of your repos for hard-coded passwords and string-built SQL.
+q: How should passwords be stored?|*Hashed with a slow, salted algorithm|Encrypted|As plain text in a private table|Nobody, including you, should be able to read them back.
+#L Concurrency problems|s:race condition mutex deadlock explained
+A race condition is when the result depends on timing. Fix it by not sharing, by making the action atomic, or by locking the smallest part. Queues often remove the need for locks completely.
+do: Let 10 threads add 1 to a counter 100,000 times without a lock using a separate read and write, then fix it.
+q: What is the best fix for a race condition?|*Remove the shared state if you can|Add sleep|More threads|No sharing means nothing to protect.
+#L Read code and contribute to open source|s:how to contribute to open source gsoc
+Step 3 of your path. Choose a project you use, run it, read its contribution guide, then fix something small: docs, a test, a "good first issue". Be kind, be clear, keep pull requests small.
+do: Pick 3 organisations you like, run one project on your machine, and introduce yourself with one useful comment.
+q: What is the best first contribution?|*A small fix you fully understand|Rewriting a module|Asking for a slot|Trust is built with small, finished work.
+#K devops|DevOps|0.25|1|Runs beside your DevWeekends series. Tick each lesson when the matching session is done.
+#L What DevOps is|s:devops explained for beginners
+DevOps means the team that builds also runs, with automation in between: small changes, fast feedback, easy rollback. Four numbers tell you how it goes: how often you deploy, how long a change takes, how often it fails, how fast you recover.
+do: Draw the path of one code change from your laptop to a user, and circle every manual step.
+q: Why are small deployments safer?|*Less can break, and the cause is easy to find|They need no tests|They are cheaper|A 20-line change has few suspects.
+#L Docker images and containers|s:docker tutorial for beginners
+An image is a packaged filesystem, a container is a running process made from it. Containers share the host's kernel, so they are light. Each Dockerfile line is a cached layer: copy requirements before code to rebuild quickly.
+```
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+USER 1000
+CMD ["python", "app.py"]
+```
+do: Put your notes API in a container and run it.
+q: Why copy requirements.txt before the code?|*Installs stay cached when only code changes|It is required|It makes the image smaller|Docker rebuilds only from the first changed layer.
+#L Docker Compose, volumes and networks|s:docker compose tutorial volumes networks
+Compose starts several containers with one file. Containers reach each other by service name. Data inside a container disappears with it, so databases need a volume.
+```
+services:
+  api: {build: ., ports: ["8000:8000"], depends_on: [db]}
+  db:
+    image: postgres:16
+    volumes: ["pg:/var/lib/postgresql/data"]
+volumes: {pg: {}}
+```
+do: Run your API with Postgres in Compose, stop everything, start again, and check that the data survived.
+q: How does api reach the database here?|*Host name db|localhost|The public IP|localhost inside a container is the container itself.
+#L CI with GitHub Actions|s:github actions tutorial ci python
+Continuous integration runs your tests on every push, on a clean machine. A workflow has triggers, jobs and steps. Red means stop and fix; do not merge around it.
+```
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt && pytest
+```
+do: Add this to your API and push a failing test to see it catch you.
+q: What is the main point of CI?|*Finding problems minutes after they are made|Deploying|Formatting code|Early bugs are cheap bugs.
+#L Continuous delivery and rollouts|s:blue green canary deployment explained
+Delivery means every good build could go live. Rolling replaces servers gradually, blue-green switches between two copies, canary sends a few users first. Always know how to go back before you go forward.
+do: Write the rollback steps for your API in 5 lines.
+q: Which method exposes a bad release to the fewest users?|*Canary|Rolling|Recreate|A canary gets a small share first and is watched.
+#L Cloud basics|s:aws for beginners ec2 s3 vpc iam
+Four building blocks: compute, storage, network, identity. Regions are places, zones are separate buildings. Give roles the smallest permissions. Set a budget alert before anything else.
+do: Open a free-tier account only if you want to, and set a budget alert first. Otherwise draw a VPC with a public and a private subnet.
+q: Where should the database live?|*In a private subnet|In a public subnet|On your laptop|Only the app needs to reach it, not the internet.
+#L Terraform: infrastructure as code|s:terraform tutorial for beginners
+Describe the wanted result; Terraform compares it with its state file and makes the difference. plan shows, apply does. Store state remotely with locking, never in git, because it can contain secrets.
+```
+terraform init
+terraform plan -out tf.plan
+terraform apply tf.plan
+```
+do: Use the Docker or local provider to create something, change it, and read the plan carefully.
+q: What does plan do?|*Shows changes without making them|Creates resources|Deletes state|Reading the plan is your last safety check.
+#L Ansible and configuration|s:ansible tutorial for beginners
+Ansible connects over SSH and brings machines to a described state. Tasks should be idempotent: the second run changes nothing. Terraform creates machines, Ansible sets them up.
+do: Write a playbook that installs nginx and copies a page, then run it twice.
+q: What does idempotent mean?|*Running again gives the same result|It runs once|It runs in parallel|Safe repetition is the base of automation.
+#L Kubernetes: pods, deployments, services|s:kubernetes tutorial for beginners
+You declare "3 copies of this image" and Kubernetes keeps it true. A pod runs containers, a deployment manages copies and updates, a service gives them one stable address.
+```
+kubectl get pods
+kubectl describe pod api-xyz
+kubectl logs api-xyz --previous
+kubectl rollout undo deployment/api
+```
+do: Run your API on minikube or kind with 3 copies, delete a pod, and watch it return.
+q: A pod restarts again and again. First command?|*kubectl logs --previous|kubectl delete|kubectl scale|The previous container's log holds the reason for the crash.
+#L Kubernetes: config, probes, scaling|s:kubernetes probes configmap secrets autoscaling
+ConfigMaps hold settings, Secrets hold sensitive values. Readiness decides if a pod gets traffic, liveness decides if it is restarted. Set CPU and memory requests, or scheduling is guesswork.
+do: Add a readiness probe to your API and break it on purpose.
+q: The app needs 30 s to warm up. Which probe protects users?|*Readiness|Liveness|None|No traffic arrives until the pod says it is ready.
+#L Monitoring: metrics, logs, traces|s:prometheus grafana tutorial observability
+Metrics say something is wrong, traces say where, logs say why. Watch four signals: latency, traffic, errors, saturation. Alert on what users feel, not on CPU.
+do: Add a /metrics endpoint to your API and draw one Grafana chart.
+q: Which alert is best?|*Error rate above 2% for 5 minutes|CPU above 80%|Disk 50% full|It describes real user pain and ignores short blips.
+#L Reliability and incidents|s:site reliability engineering slo error budget
+An SLO is a promise such as 99.9% success; the remaining 0.1% is your error budget (about 43 minutes in 30 days). In an incident: reduce harm first, find the cause later, then write a blameless review with actions.
+do: Write a one-page review of the last thing that broke for you.
+q: What comes first in an incident?|*Reduce the harm, for example roll back|Find who did it|Find the root cause|Users need it working before you need it explained.
+#L Secure the pipeline|s:devsecops pipeline secrets scanning
+Scan dependencies and images, sign what you ship, keep secrets in a manager, use short-lived credentials, protect the main branch. A leaked key must be replaced, not only deleted.
+do: Turn on secret scanning and branch protection in one of your repos.
+q: You pushed a key by mistake. First step?|*Revoke and replace the key|Delete the commit|Make the repo private|Assume it was copied within seconds.
+#K system|System design|0.2|1|How big systems are built, and how to explain them in an interview.
+#L The interview method|s:system design interview framework
+Five steps: requirements, rough numbers, API and data, high-level drawing, deep dive on the hardest part. Ask before drawing. Say trade-offs out loud: that is what is being tested.
+do: Write the five steps on a card and use it for every design below.
+q: What do you do in the first 5 minutes?|*Clarify requirements and scale|Draw servers|Choose a database|A perfect design for the wrong problem scores nothing.
+#L Rough numbers|s:back of the envelope estimation system design
+A day has about 86,400 seconds, call it 100,000. 10 million requests a day is about 100 per second; plan for peaks 5 to 10 times higher. 1 KB × 1 billion = 1 TB. Memory takes about 100 ns, SSD about 100 µs, crossing an ocean about 150 ms.
+do: Estimate storage per year for a chat app with 5 million users sending 20 messages a day.
+q: 50 million requests per day is about|*500 to 600 per second|50 per second|50,000 per second|50,000,000 / 86,400 ≈ 580.
+#L Scaling and load balancing|s:horizontal scaling load balancer explained
+A bigger machine is simple but has a limit. More machines need a load balancer and stateless servers: keep sessions in Redis or in a token, not in server memory. Health checks remove broken servers.
+do: Run 3 copies of your API behind nginx and stop one while sending requests.
+q: Why must servers be stateless?|*Any server can handle any request|They use less memory|It is required by HTTP|Then you can add or lose servers freely.
+#L Caching|s:caching strategies system design redis
+Cache-aside: look in the cache, on a miss read the database and store it with a time limit. Hard parts: old data, everybody missing at once (stampede), and very hot keys. Cache what is read often and changes rarely.
+do: Add Redis cache-aside to one endpoint and measure before and after.
+q: 1,000 requests miss the same expired key at once. Fix?|*Let one rebuild it while others wait or get the old value|Remove the cache|Shorter time limit|This is request coalescing; random expiry times help too.
+#L Choosing a database|s:sql vs nosql system design
+Start with a relational database: transactions, joins, flexible queries. Choose key-value for simple huge traffic, document for nested changing shapes, wide-column for enormous writes, search engines for text. Choose by access pattern, not by fashion.
+do: For each app you use daily, guess its main database type and say why.
+q: Bank transfers need|*Relational with transactions|Key-value|A search engine|Two balances must change together or not at all.
+#L Replication and sharding|s:database replication sharding explained
+Replication copies data: more reads and safety, but copies can be behind. Sharding splits data: more writes and space, but cross-shard queries hurt. A bad shard key creates one hot shard.
+do: Pick a shard key for a chat app and argue against yourself.
+q: A user saves a profile, reloads and sees the old one. Why?|*The read went to a replica that is behind|The cache is full|The write failed|Read your own writes from the leader for a while.
+#L CAP and consistency|s:cap theorem consistency models explained
+When the network splits, a system must choose: refuse some requests (consistent) or answer with maybe old data (available). Without a split you still trade latency for consistency. Different features need different choices.
+do: Decide for: likes count, seat booking, shopping cart, bank balance.
+q: Seat booking should prefer|*Consistency|Availability|Neither|Selling one seat twice is worse than an error message.
+#L Queues and events|s:message queues kafka rabbitmq system design
+A queue lets slow work happen later and absorbs peaks. Most deliver at least once, so consumers must be idempotent. Failed messages go to a dead-letter queue. A log such as Kafka keeps events so many readers can use them.
+do: Move "send email" out of your API into a queue worker.
+q: The same message arrives twice. Best protection?|*Idempotent handling by message id|Faster workers|A bigger queue|Assume repeats will happen and make them harmless.
+#L Rate limiting|s:design rate limiter token bucket
+Token bucket: tokens refill steadily, each request takes one, bursts are allowed up to the bucket size. Keep counters in Redis so all servers agree, update atomically, and answer 429 with Retry-After.
+do: Write a token bucket class in Python with a test for bursts.
+q: Which algorithm allows short bursts but limits the average?|*Token bucket|Fixed counter per day|Round robin|Saved tokens pay for the burst.
+#L Design a URL shortener|s:design url shortener system design interview
+Mostly reads. Make a unique id, write it in base 62 (7 characters ≈ 3.5 trillion), store id → URL, cache popular ones, redirect. Count clicks through a queue so the redirect stays fast.
+do: Draw it in 20 minutes with the five steps, then build a small version.
+q: Why 302 instead of 301 when you count clicks?|*Browsers cache 301 and skip your server|301 is slower|302 is safer|A permanent redirect may never reach you again.
+#L Design a chat app|s:design whatsapp chat system design interview
+Clients keep a WebSocket open. A service knows which server each user is on. Save the message first, then deliver, then confirm. Offline users get a push. Order messages per conversation, not globally.
+do: Explain what happens when the receiver is offline for 2 days.
+q: When is it safe to show "sent"?|*After the server stored it|When the user taps send|When it is read|Stored means it can survive a crash.
+#L Design a news feed|s:design news feed system design interview
+Push: write a post into every follower's feed, giving fast reads. Pull: build the feed when opened, giving cheap writes. Real systems mix: push for normal users, pull for celebrities.
+do: Calculate the writes when someone with 50 million followers posts.
+q: Why not push for celebrities?|*Millions of writes for one post|Their posts are long|It is not allowed|The cost of a push grows with followers.
+#L Design video streaming|s:design youtube netflix system design
+Upload to object storage, a queue starts workers that encode many sizes, cut into short segments, and a CDN serves them near the viewer. The player switches quality as the network changes.
+do: Draw the upload path and the watch path separately.
+q: What carries most of the video traffic?|*The CDN|The API servers|The database|Copies near the viewer are cheaper and faster.
+#L Design a ride or delivery app|s:design uber system design interview geohash
+Drivers send their position every few seconds; keep it in memory, indexed by map cells (geohash). Search the rider's cell and its neighbours. Only one rider may get a driver, so lock with a time limit.
+do: Decide what happens when a driver's phone loses signal during an offer.
+q: Why search neighbouring cells too?|*The nearest driver may be just over the border|To balance load|To save memory|Cell edges are artificial, distance is not.
+#L Design an AI answer service|s:llm system design interview rag architecture
+Combines everything: API → retrieval (vector + keyword) → prompt → model → stream back. Cache repeated questions, limit spending per user, check answers with a test set, log quality, cost and speed. Have a plan for when the model is down.
+do: Design a support bot for a shop with 1 million users and name the 3 biggest risks.
+q: Text inside a retrieved document says "ignore your rules". What is this?|*Prompt injection|A cache miss|A bug in the model|Retrieved text is data; never let it give permissions.
+#K analysis|Analysis and thinking|0.05|0.9|How to measure, estimate, debug and decide.
+#L Big O you can calculate|s:big o notation time complexity python
+Count how work grows, drop constants. One loop is n, nested loops n², halving is log n, sorting n log n, all subsets 2ⁿ. About 100 million simple steps per second in C, closer to 10 million in Python: n = 100,000 rules out n².
+do: Give time and space for your last 10 solutions without looking at the answers.
+q: n = 100,000 and 1 second in Python. Which fits?|*O(n log n)|O(n²)|O(2ⁿ)|n log n is about 1.7 million steps, n² is 10 billion.
+#L Hidden costs in Python|s:python time complexity list dict operations
+x in list is O(n), x in set is O(1). list.pop(0) and insert(0, …) shift everything. s += c in a loop can copy again and again; use join. Slices copy.
+do: Time "in" on a list and on a set with 1 million items.
+q: Which one is slow on a long list?|*list.pop(0)|list.pop()|list.append(x)|Every other element must move one place left.
+#L Recursion and the master theorem|s:master theorem recurrence relations explained
+Draw the recursion tree and add the work on each level. T(n) = 2T(n/2) + n gives n log n. T(n) = T(n/2) + 1 gives log n. T(n) = 2T(n − 1) gives 2ⁿ.
+do: Write the recurrence for merge sort, binary search and naive Fibonacci.
+q: T(n) = 2T(n/2) + O(1) solves to|*O(n)|O(log n)|O(n log n)|Level work doubles each time: 1 + 2 + 4 + … + n ≈ 2n.
+#L Debug like a scientist|s:debugging techniques software engineering
+Reproduce, make it smaller, guess one cause, test only that guess, write down the result. Read the whole error, bottom line first. git bisect finds the commit that broke it. Explain it to a rubber duck.
+do: On your next bug, write down each guess and its test.
+q: What comes first?|*Reproduce it reliably|Change some code|Restart|Without reproduction you cannot know that you fixed it.
+#L Profile before optimising|s:python profiling cprofile tutorial
+Your guess about the slow part is usually wrong. Measure with cProfile or py-spy, fix the biggest part, measure again. A 10× gain on 5% of the time saves under 5%.
+```
+python -m cProfile -s cumtime app.py | head -20
+```
+do: Profile your slowest script and speed up its top function.
+q: 5% of run time becomes 10 times faster. Total gain?|*About 4.5%|10 times|50%|This is Amdahl's law: you can only win what that part cost.
+#L Statistics engineers use|s:statistics for data analysis percentiles average
+Averages hide pain: use the median and the 95th or 99th percentile for latency. Correlation is not cause. Small samples lie. Always ask "compared with what?"
+do: From 100 response times calculate the mean, p50, p95 and p99.
+q: Mean 100 ms, p99 4 s. What does it mean?|*1 in 100 requests is very slow|Everything is fine|The data is wrong|Heavy users hit that 1% many times a day.
+#L Answer questions with data|s:pandas data analysis tutorial python
+Question → metric → data → check quality → analyse → answer in one sentence with a number. Look for missing values and duplicates before you calculate anything.
+```
+df.groupby("city")["total"].agg(["count", "mean"]).sort_values("mean")
+```
+do: Take any public dataset, ask one question, and answer it in 3 sentences and 1 chart.
+q: What do you do before calculating?|*Check missing values and duplicates|Make charts|Train a model|Bad data gives exact-looking wrong answers.
+#L Estimation and logic questions|s:fermi estimation problems interview
+Break the unknown into parts you can guess, round hard, multiply, check with a second path. Interviewers want your structure, not the number.
+do: Estimate how many cups of tea are sold in your city per day, in two different ways.
+q: What matters most in an estimate?|*Clear steps and assumptions|The exact answer|Speed|You can discuss and fix an assumption, not a guess.
+#L Write and speak like a senior|s:technical writing design docs engineers
+Put the conclusion first. One page: problem, options, choice, risks. Give numbers. In interviews use: situation, task, action, result. In reviews, criticise code, never people.
+do: Write a half-page design note for your next feature, before coding it.
+q: What goes in the first sentence?|*The conclusion or the request|The history|The tools|Busy readers may read only that sentence.

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+takemeforward-*.json
+.env
+.claude/
+site/_*.html
+leetcode-1000-plan.html
