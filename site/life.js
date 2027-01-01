@@ -73,7 +73,7 @@ const BOSSM = {1:3, 2:4, 3:5, 4:5, 5:6, 6:7, 7:8, 8:9, 9:11, 10:12}; // boss num
 const BODY = [['Base', 'Clean push-ups 3 × 15, a 60-second plank, slow negative pull-ups.'], ['Strength', 'First 5 strict pull-ups, 10 dips, pistol squat to a box.'], ['Control', '10 pull-ups, a 10-second L-sit, 30 seconds of wall handstand.'], ['Skills', 'Tuck front lever, freestanding handstand tries, muscle-up drills.']];
 
 // ---------- dates ----------
-const start = () => C().start || '2027-01-01';
+const start = () => C().start || '2027-01-11';
 const dayN = d => A.gap(start(), d) + 1;
 const endD = () => A.plus(start(), 364);
 const monthOf = d => { const a = A.toD(start()), b = A.toD(d); return Math.max(1, Math.min(12, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1)) };
