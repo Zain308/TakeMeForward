@@ -14,8 +14,8 @@ const C = () => A.S.cfg;
 const REDUCE = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- the parts of a human day ----------
-const CAT = {sleep:['Sleep', '#26384d'], exam:['Exams', '#f0a04b'], dev:['DevWeekends', '#8fd16a'], gsoc:['GSoC', '#5fa8ff'], dc:['DataCamp', '#d7e36a'], own:['Your time', '#4a5a54'], study:['Study', '#62e0a8'], body:['Body', '#ff7f5e'], food:['Food', '#f3c461'], care:['Self care', '#7cc6d6'], work:['Classes', '#3d5249'], mind:['Mind', '#b9a6f0'], people:['People', '#f29bb3'], pray:['Prayer', '#e9e1c9']};
-const onC = k => { const h = CAT[k][1], v = i => parseInt(h.slice(i, i + 2), 16); return v(1) * .299 + v(3) * .587 + v(5) * .114 > 140 ? '#0d1311' : '#eef4f0' };
+const CAT = {sleep:['Sleep', '#26384d'], exam:['Exams', '#f0a04b'], dev:['DevWeekends', '#8fd16a'], gsoc:['GSoC', '#a78bfa'], dc:['DataCamp', '#d7e36a'], own:['Your time', '#4a5a7a'], study:['Study', '#3ddc97'], body:['Body', '#4ea8ff'], food:['Food', '#ffc857'], care:['Self care', '#7cc6d6'], work:['Classes', '#3a4f7c'], mind:['Mind', '#b9a6f0'], people:['People', '#f29bb3'], pray:['Prayer', '#e9e1c9']};
+const onC = k => { const h = CAT[k][1], v = i => parseInt(h.slice(i, i + 2), 16); return v(1) * .299 + v(3) * .587 + v(5) * .114 > 140 ? '#0a1428' : '#f4f7ff' };
 // minutes after the study routine ends, length, part, name, what to do, which ones change by weekday
 const AFTER = [
  [0, 60, 'body', 'Exercise', '', 'move'],
@@ -129,11 +129,11 @@ const ang = m => m / 1440 * Math.PI * 2 - Math.PI / 2, pt = (m, r) => [200 + r *
 function arc(s, d, r0, r1) { d = Math.min(d, 1439.9); const [a, b] = pt(s, r1), [c, e] = pt(s + d, r1), [f, g] = pt(s + d, r0), [h, i] = pt(s, r0), L = d > 720 ? 1 : 0; return `M${a},${b}A${r1},${r1} 0 ${L} 1 ${c},${e}L${f},${g}A${r0},${r0} 0 ${L} 0 ${h},${i}Z` }
 function wheel(list, m, live) {
   let s = `<circle cx="200" cy="200" r="178" fill="#ffffff0a" stroke="#262626"/>`;
-  list.filter(b => !b.a).forEach(b => { s += `<path d="${arc(b.s, b.d, 118, 170)}" fill="${CAT[b.k][1]}" stroke="#0d1311" stroke-width="2"><title>${hm(b.s)} ${esc(b.t)}, ${dur(b.d)}</title></path>`; if (b.d >= 90) { const [x, y] = pt(b.s + b.d / 2, 144); s += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="600" fill="${onC(b.k)}">${{care:'Care', work:'Classes'}[b.k] || CAT[b.k][0]}</text>` } });
+  list.filter(b => !b.a).forEach(b => { s += `<path d="${arc(b.s, b.d, 118, 170)}" fill="${CAT[b.k][1]}" stroke="#0a1428" stroke-width="2"><title>${hm(b.s)} ${esc(b.t)}, ${dur(b.d)}</title></path>`; if (b.d >= 90) { const [x, y] = pt(b.s + b.d / 2, 144); s += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="600" fill="${onC(b.k)}">${{care:'Care', work:'Classes'}[b.k] || CAT[b.k][0]}</text>` } });
   list.filter(b => b.a).forEach(b => { s += `<path d="${arc(b.s, b.d, 174, 186)}" fill="${CAT.pray[1]}"><title>${hm(b.s)} ${esc(b.t)}</title></path>` });
   for (let h = 0; h < 24; h += 3) { const [x, y] = pt(h * 60, 100); s += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#a3a3a3">${h}:00</text>` }
-  if (live) { const [x, y] = pt(m, 192), [a, b] = pt(m, 64); s += `<line x1="${a}" y1="${b}" x2="${x}" y2="${y}" stroke="#ff7f5e" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="6" fill="#ff7f5e"/>` }
-  s += `<text x="200" y="${live ? 211 : 208}" text-anchor="middle" font-size="${live ? 30 : 22}" font-weight="800" fill="#eef4f0" font-family="Sora,sans-serif">${live ? hm(m) : '24 hours'}</text>`;
+  if (live) { const [x, y] = pt(m, 192), [a, b] = pt(m, 64); s += `<line x1="${a}" y1="${b}" x2="${x}" y2="${y}" stroke="#4ea8ff" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="6" fill="#4ea8ff"/>` }
+  s += `<text x="200" y="${live ? 211 : 208}" text-anchor="middle" font-size="${live ? 30 : 22}" font-weight="800" fill="#f4f7ff" font-family="Sora,sans-serif">${live ? hm(m) : '24 hours'}</text>`;
   return `<svg viewBox="0 0 400 400" role="img" aria-label="Your day as a 24-hour wheel, midnight at the top">${s}</svg>` }
 function nowBox(list, date, live) {
   if (!live) { const by = cover(list); return `<span class="sub">The plan for ${A.nice(date)}</span><h2>${dur(by.study || 0)} of study, ${dur(by.sleep || 0)} of sleep</h2><p>${list.length} blocks. Each one has a time, a length and what to do.</p>` }
@@ -263,10 +263,10 @@ function skills(t, real) {
 
 // ---------- pictures for Future me ----------
 function figure(b, m, gold, id) {
-  const cx = 100, sw = 28 + 22 * b, ww = 21 + 5 * b, ar = 9 + 8 * b, lg = 13 + 7 * b, dr = 8 * (1 - m), sy = 88 + dr, hy = 46 + dr * .7, f = gold ? `url(#g${id})` : '#3b4d45', dk = gold ? '#2f9f72' : '#26332e';
+  const cx = 100, sw = 28 + 22 * b, ww = 21 + 5 * b, ar = 9 + 8 * b, lg = 13 + 7 * b, dr = 8 * (1 - m), sy = 88 + dr, hy = 46 + dr * .7, f = gold ? `url(#g${id})` : '#384b78', dk = gold ? '#2f9f72' : '#22324f';
   const torso = `M${cx - sw},${sy} Q${cx},${sy - 12} ${cx + sw},${sy} Q${cx + sw + 2},${sy + 50} ${cx + ww},${sy + 104} L${cx + ww},210 L${cx - ww},210 L${cx - ww},${sy + 104} Q${cx - sw - 2},${sy + 50} ${cx - sw},${sy}Z`;
   const arm = s => `M${cx + s * (sw - 5)},${sy + 6} Q${cx + s * (sw + 12)},${sy + 58} ${cx + s * (sw + 4)},${sy + 112}`, leg = s => `M${cx + s * ww * .5},204 Q${cx + s * (ww * .55 + 2)},258 ${cx + s * (ww * .5 + 4)},312`;
-  return `<svg viewBox="0 0 200 330" role="img" aria-label="${gold ? 'You on the chosen day' : 'You on day 1'}"><defs><linearGradient id="g${id}" x1="0" x2="1"><stop offset="0" stop-color="#9cf2cb"/><stop offset="1" stop-color="#3fbf88"/></linearGradient><radialGradient id="h${id}"><stop offset="0" stop-color="#ff7f5e" stop-opacity=".35"/><stop offset="1" stop-color="#ff7f5e" stop-opacity="0"/></radialGradient><clipPath id="c${id}"><path d="${torso}"/></clipPath></defs>
+  return `<svg viewBox="0 0 200 330" role="img" aria-label="${gold ? 'You on the chosen day' : 'You on day 1'}"><defs><linearGradient id="g${id}" x1="0" x2="1"><stop offset="0" stop-color="#9cf2cb"/><stop offset="1" stop-color="#3fbf88"/></linearGradient><radialGradient id="h${id}"><stop offset="0" stop-color="#4ea8ff" stop-opacity=".35"/><stop offset="1" stop-color="#4ea8ff" stop-opacity="0"/></radialGradient><clipPath id="c${id}"><path d="${torso}"/></clipPath></defs>
   ${gold ? `<circle cx="100" cy="150" r="${70 + 70 * m}" fill="url(#h${id})"/>` : ''}<ellipse cx="100" cy="318" rx="${44 + 14 * b}" ry="7" fill="#00000055"/>
   ${[-1, 1].map(s => `<path d="${leg(s)}" stroke="${s > 0 ? dk : f}" stroke-width="${lg}" stroke-linecap="round" fill="none"/>`).join('')}${[-1, 1].map(s => `<path d="${arm(s)}" stroke="${s > 0 ? dk : f}" stroke-width="${ar}" stroke-linecap="round" fill="none"/>`).join('')}
   <path d="${torso}" fill="${f}"/><rect x="${cx}" y="0" width="100" height="330" fill="${dk}" opacity=".45" clip-path="url(#c${id})"/>
@@ -275,9 +275,9 @@ function figure(b, m, gold, id) {
 function radar(svg, plan, real) {
   const draw = () => { const W = svg.clientWidth, H = svg.clientHeight; if (!W) return; const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - (W < 480 ? 100 : 70), n = plan.length, P = (i, v) => [cx + R * v / 100 * Math.cos(i / n * 2 * Math.PI - Math.PI / 2), cy + R * v / 100 * Math.sin(i / n * 2 * Math.PI - Math.PI / 2)];
     let s = ''; [25, 50, 75, 100].forEach(v => s += `<polygon points="${plan.map((_, i) => P(i, v).join(',')).join(' ')}" fill="none" stroke="#ffffff26"/>`);
-    plan.forEach(([l, v], i) => { const [x, y] = P(i, 100), [lx, ly] = P(i, 122); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#ffffff26"/><text x="${lx}" y="${ly + 4}" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx < cx ? 'end' : 'start'}" font-size="${W < 480 ? 12 : 13}" fill="#97a9a0">${l} <tspan fill="#eef4f0" font-weight="700">${v}</tspan></text>` });
-    s += `<polygon points="${plan.map(([, v], i) => P(i, v).join(',')).join(' ')}" fill="#62e0a833" stroke="#62e0a8" stroke-width="2.5"/>`;
-    if (real) s += `<polygon points="${real.map(([, v], i) => P(i, Math.max(2, v)).join(',')).join(' ')}" fill="none" stroke="#ff7f5e" stroke-width="2" stroke-dasharray="5 4"/>`;
+    plan.forEach(([l, v], i) => { const [x, y] = P(i, 100), [lx, ly] = P(i, 122); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#ffffff26"/><text x="${lx}" y="${ly + 4}" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx < cx ? 'end' : 'start'}" font-size="${W < 480 ? 12 : 13}" fill="#9fb0d4">${l} <tspan fill="#f4f7ff" font-weight="700">${v}</tspan></text>` });
+    s += `<polygon points="${plan.map(([, v], i) => P(i, v).join(',')).join(' ')}" fill="#3ddc9733" stroke="#3ddc97" stroke-width="2.5"/>`;
+    if (real) s += `<polygon points="${real.map(([, v], i) => P(i, Math.max(2, v)).join(',')).join(' ')}" fill="none" stroke="#4ea8ff" stroke-width="2" stroke-dasharray="5 4"/>`;
     svg.innerHTML = s };
   draw(); return draw }
 function chart(svg, k, sel) {
