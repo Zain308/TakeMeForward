@@ -14,7 +14,7 @@ const C = () => A.S.cfg;
 const REDUCE = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- the parts of a human day ----------
-const CAT = {sleep:['Sleep', '#26384d'], exam:['Exams', '#f0a04b'], dev:['DevWeekends', '#8fd16a'], gsoc:['GSoC', '#5fa8ff'], own:['Your time', '#4a5a54'], study:['Study', '#62e0a8'], body:['Body', '#ff7f5e'], food:['Food', '#f3c461'], care:['Self care', '#7cc6d6'], work:['Classes', '#3d5249'], mind:['Mind', '#b9a6f0'], people:['People', '#f29bb3'], pray:['Prayer', '#e9e1c9']};
+const CAT = {sleep:['Sleep', '#26384d'], exam:['Exams', '#f0a04b'], dev:['DevWeekends', '#8fd16a'], gsoc:['GSoC', '#5fa8ff'], dc:['DataCamp', '#d7e36a'], own:['Your time', '#4a5a54'], study:['Study', '#62e0a8'], body:['Body', '#ff7f5e'], food:['Food', '#f3c461'], care:['Self care', '#7cc6d6'], work:['Classes', '#3d5249'], mind:['Mind', '#b9a6f0'], people:['People', '#f29bb3'], pray:['Prayer', '#e9e1c9']};
 const onC = k => { const h = CAT[k][1], v = i => parseInt(h.slice(i, i + 2), 16); return v(1) * .299 + v(3) * .587 + v(5) * .114 > 140 ? '#0d1311' : '#eef4f0' };
 // minutes after the study routine ends, length, part, name, what to do, which ones change by weekday
 const AFTER = [
@@ -85,6 +85,7 @@ function base(date = A.today()) { const ph = phaseOf(date);
   const c = C().life; if (Array.isArray(c) && c.length && (C().lifev === 2 || c.some(b => /english/i.test(b.t || '')))) return c.map(b => ({s:toM(b.s), d:Math.max(1, Math.min(1440, +b.d || 0)), t:String(b.t || ''), x:String(b.x || ''), k:CAT[b.k] ? b.k : 'care', v:b.v || ''}));
   const W = toM(A.wake()), st = A.steps(), out = st.map(([m, a, c], j) => ({s:(W + +m) % 1440, d:Math.max(5, (st[j + 1]?.[0] ?? +m + 5) - m), t:a, x:c, k:'study', v:''}));
   const E = W + (+st.at(-1)?.[0] || 180) + 5; (AFTER_P[ph] || AFTER).forEach(([o, d, k, t, x, v]) => out.push({s:(E + o) % 1440, d, k, t, x, v:v || ''}));
+  if (ph === 'gsoc' && A.datacamp?.slot(date)) { const g = out.find(b => b.v === 'gsoc'); if (g) g.d -= 60; out.push({s:(E + 840) % 1440, d:60, k:'dc', t:'DataCamp', x:'One AI engineer course, coding every exercise yourself.', v:'dc'}) }
   if (ph === 'exam') { const o = (E + 780) % 1440; out.push({s:o, d:(W - o + 1440) % 1440 || 1440, k:'own', t:'Your own time', x:'Yours to plan, until the 3:00 start.', v:''}); return out }
   if (ph === 'gsoc') out.push({s:(E + 450) % 1440, d:20, k:'care', t:'Power nap (optional)', x:'After lunch, 20 minutes with an alarm. Lie down, eyes closed. Longer than 25 minutes leaves you groggy.', v:'', a:1});
   const sl = (E + (SLEEP_P[ph] ?? SLEEP_AT)) % 1440; out.push({s:sl, d:(W - sl + 1440) % 1440 || 1440, k:'sleep', t:'Sleep', x:'Dark, cool and quiet room. Phone charging outside the bed.', v:''}); return out }
@@ -99,6 +100,7 @@ function dress(b, date) {
     if (b.v === 'close') r.x = 'Check in, then go to bed on time. Tonight matters more than anything else on the list.' }
   if (b.v === 'shower') r.x = coldText(date);
   if (b.v === 'gsoc' && A.gsoc) Object.assign(r, A.gsoc.dayText(date));
+  if (b.v === 'dc' && A.datacamp) Object.assign(r, A.datacamp.dayText(date));
   if (b.v === 'read') { const n = A.libNow?.(); if (n) r.x = `${n.t}, ${n.by}. Then do its task: ${n.task}` }
   if (b.v === 'work' && wd === 6) Object.assign(r, {t:'Build your project', x:PROJ[monthOf(date) - 1]});
   if (b.v === 'work' && wd === 0) Object.assign(r, {t:'Rest and family', x:'Errands, family, a game, a nap. Rest is part of the plan, not a break from it.', k:'people'});
