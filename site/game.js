@@ -139,7 +139,7 @@ setInterval(() => { if (!remOn()) return; const n = new Date(), m = n.getHours()
   if (m >= 1140 && m < 1200) { const left = Math.max(0, A.goal() - A.doneToday().length); if (left) ping('eve', 'Mission not finished', `${left} problem${left > 1 ? 's' : ''} left today.`) } }, 30000);
 // ---------- hook after every page ----------
 function after(tab) { const main = A.main; check();
-  if (tab === 'home') { const col = main.querySelector('.wrap.two > .stack:nth-child(2)'); if (col) { const wd = new Date().getDay(); col.insertAdjacentHTML('afterbegin', charCard() + ([0, 1].includes(wd) ? report() : '')) } }
+  if (tab === 'home') { const col = main.querySelector('.wrap.two > .stack:nth-child(2)'); if (col) { const wd = new Date().getDay(); const x = charCard() + ([0, 1].includes(wd) ? report() : ''), nw = col.querySelector('.nowc'); nw ? nw.insertAdjacentHTML('afterend', x) : col.insertAdjacentHTML('afterbegin', x) } }
   if (tab === 'progress') { const s = main.querySelector('section'); if (s) s.insertAdjacentHTML('afterend', `<section class="band"><div class="wrap">${report()}</div></section>${badges()}`) }
   if (tab === 'setup') { main.insertAdjacentHTML('beforeend', remCard()); wireRem() }
   }

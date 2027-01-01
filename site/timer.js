@@ -39,13 +39,13 @@ const btn = (k, t, m, p) => { const T = get(), on = T?.k === k, sp = spent(k); r
 const DM = {E:20, M:40, H:60};
 function mark() { const m = A.main; if (!m) return; const T = get();
   // task rows (Today, Day, upsolves)
-  m.querySelectorAll('li.it').forEach(li => { if (li.querySelector('.tgo')) return; const b = li.querySelector('b'), t = b?.textContent.replace('Solved before', '').replace('⚑', '').trim(); if (!t) return; const ck = li.querySelector('[data-solve]'), p = ck ? ck.dataset.solve : null, d = li.querySelector('.E,.M,.H')?.className.match(/[EMH]/)?.[0];
+  m.querySelectorAll('li.it').forEach(li => { if (li.querySelector('.tgo, [data-hab]')) return; const b = li.querySelector('b'), t = b?.textContent.replace('Solved before', '').replace('⚑', '').trim(); if (!t) return; const ck = li.querySelector('[data-solve]'), p = ck ? ck.dataset.solve : null, d = li.querySelector('.E,.M,.H')?.className.match(/[EMH]/)?.[0];
     const k = p !== null ? 'p:' + p : 'x:' + t, mm = p !== null ? DM[d] || 40 : /lesson/i.test(li.textContent) ? 40 : /upsolve/i.test(li.textContent) ? 45 : 15, row = li.querySelector('.row') || li.lastElementChild;
-    const html = btn(k, t, mm, p !== null && /^\d+$/.test(p) ? +p : null); if (li.querySelector('.row')) row.insertAdjacentHTML('afterbegin', html); else row.insertAdjacentHTML('beforebegin', `<div class="row">${html}</div>`) });
+    const html = btn(k, t, mm, p !== null && /^\d+$/.test(p) ? +p : null); if (li.querySelector('.row')) row.insertAdjacentHTML('afterbegin', html); else row.insertAdjacentHTML('afterend', `<div class="row">${html}</div>`) });
   // Day timeline blocks
   m.querySelectorAll('.tl li').forEach(li => { if (li.querySelector('.tgo')) return; const b = li.querySelector('div > b'), t = b?.textContent.trim(), mm = +(li.querySelector('time small')?.textContent.match(/(\d+)\s*min/)?.[1] || 0) + 60 * +(li.querySelector('time small')?.textContent.match(/(\d+)\s*h/)?.[1] || 0); if (!t || !mm || /^sleep$/i.test(t)) return; b.insertAdjacentHTML('afterend', ' ' + btn('b:' + t, t, mm)) });
   // the problem page
-  const h = location.hash.match(/^#p-(\d+)$/); if (h && !m.querySelector('h1 + .tgo, .tgo.big')) { const h1 = m.querySelector('h1'); if (h1) { const it = A.item(+h[1]); h1.insertAdjacentHTML('afterend', btn('p:' + h[1], it.t, DM[it.d] || 40, +h[1]).replace('sm tgo', 'tgo big')) } }
+  const h = location.hash.match(/^#p-(\d+)$/); if (h && !m.querySelector('h1 + .tgo, .tgo.big')) { const h1 = m.querySelector('h1'), wm = m.querySelector('.wmeta'); if (h1) { const it = A.item(+h[1]), b = btn('p:' + h[1], it.t, DM[it.d] || 40, +h[1]); if (wm) wm.insertAdjacentHTML('beforeend', b.replace('sm tgo', 'sm tgo big')); else h1.insertAdjacentHTML('afterend', b.replace('sm tgo', 'tgo big')) } }
   // focus total on Today
   if (/^(#home|#today)?$/.test(location.hash)) { const q = m.querySelector('.quest'); if (q && !q.querySelector('.tfoc')) { const s = total(); q.insertAdjacentHTML('beforeend', `<span class="tfoc">${s ? `Focused today: ${mins(s)}${T ? ', timer running' : ''}` : 'Tap Start on a task to time it'}</span>`) } } }
 let mt = 0; new MutationObserver(() => { cancelAnimationFrame(mt); mt = requestAnimationFrame(mark) }).observe(document.getElementById('main'), {childList:true, subtree:true});
