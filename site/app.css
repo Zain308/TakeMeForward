@@ -467,3 +467,27 @@ main.fade .bar i,main.fade .quest i.on{animation:grow .8s var(--ease) .12s backw
 @media(max-width:1000px){.pth{top:52px}}
 @media(max-width:760px){.pth span:first-child{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){main.fade>*,main.fade .bar i,main.fade .quest i.on,.toast.on,.ov.on,.ov.on .dlg,.skel i{animation:none}details::details-content{transition:none}}
+/* the LeetCode statement in the workspace */
+.stmt{margin:2px 0 14px;font-size:15px;line-height:1.7;color:#d6def0}
+.stmt p{margin:10px 0}.stmt strong{color:var(--ink);font-weight:600}
+.stmt code{font-size:13px;background:#15264a;border:1px solid #22375f;border-radius:5px;padding:1px 5px;color:#e8eeff}
+.stmt pre{background:var(--well);border:0;border-left:3px solid var(--line2);border-radius:8px;padding:10px 14px;margin:8px 0 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.7 "JetBrains Mono",Consolas,monospace;color:#cfd8ec}
+.stmt pre strong{color:var(--mute);font-weight:600}.stmt pre code{background:none;border:0;padding:0}
+.stmt strong.ex{display:block;margin-top:20px;font:600 15px Sora,Inter,sans-serif}
+.stmt .exb{background:var(--well);border-left:3px solid var(--line2);border-radius:8px;padding:4px 14px;margin:8px 0 14px}.stmt .exb p{margin:6px 0}
+.stmt .io{font:13.5px "JetBrains Mono",Consolas,monospace;color:#e8eeff}
+.stmt img{display:block;max-width:100%;max-height:300px;width:auto;height:auto;margin:10px 0;border-radius:10px;background:#fff;padding:8px}
+.stmt ul,.stmt ol{padding-left:22px;margin:8px 0}.stmt li{margin:5px 0}.stmt sup{font-size:.72em}
+.stmt table{font-size:14px;margin:8px 0}.stmt td,.stmt th{border:1px solid var(--line2);padding:6px 10px}
+.stmt .skel{margin-top:8px;max-width:none}.stmt .skel i{height:16px;border-radius:6px}.stmt .skel i:nth-child(2){width:78%}.stmt .skel i:nth-child(3){height:96px}
+.stsrc{font-size:12.5px;color:#6f82ad;margin:18px 0 0}
+.wlinks{margin:2px 0 4px}#lctags .chips{padding-top:2px}
+.cpane .row button.on,.cpane .row button.on:hover{background:#1f3d70;color:#fff;box-shadow:inset 0 0 0 1px #4ea8ff55}
+/* Python colours in the editor: a painted layer under a see-through textarea */
+.edc{display:grid;min-width:0;min-height:0}
+.edc>.hl,.edc>.ed{grid-area:1/1;margin:0}
+.hl{pointer-events:none;overflow:hidden;white-space:pre;padding:12px 14px;border:0;border-radius:0;background:var(--code);color:#dbe6ff;font:14px/1.6 "JetBrains Mono",Consolas,monospace;tab-size:4}
+.wsr .edc .ed{background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#e8eeff}
+.wsr .edc .ed::selection{background:#4ea8ff45}
+.hl i{font-style:normal;display:inline}.hl .xk{color:#b9a3ff}.hl .xb{color:#7cc0ff}.hl .xf{color:#ffd47a}.hl .xs{color:#7fe6b8}.hl .xn{color:#ffab91}.hl .xc{color:#6f83ad}
+@media(max-width:1000px){.hl{min-height:320px}}
