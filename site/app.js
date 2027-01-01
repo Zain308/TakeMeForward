@@ -230,7 +230,7 @@ const CT = window.Contest ? window.Contest({esc, main, get S() { return S }, pus
 const LIB = window.Library ? window.Library({dc:() => DC ? DC.libCard() : '', esc, main, learn, push, saveLocal, toast, today, route, month:d => LIFE ? LIFE.month(d) : 1}) : null;
 const moveRel = () => (+steps().at(-1)?.[0] || 180) + 5, moveAt = () => { const [h, m] = wake().split(':').map(Number); return h * 60 + (m || 0) + (+steps().at(-1)?.[0] || 180) + 5 };
 const WO = window.Workout ? window.Workout({esc, main, get S() { return S }, log, push, toast, today, plus, toD, wake, route, three:() => three(), moveAt}) : null;
-const DC = window.DataCamp ? window.DataCamp({esc, main, get S() { return S }, learn, push, toast, today, gap, nice, route}) : null;
+const DC = window.DataCamp ? window.DataCamp({esc, main, get S() { return S }, learn, push, toast, today, plus, gap, nice, route}) : null;
 const PR = window.Prep ? window.Prep({esc, main, get S() { return S }, learn, log, push, toast, today, plus, gap, toD, nice, MN, route, row, item, href, LAD, allIds, active, streak, getC}) : null;
 const GS = window.Gsoc ? window.Gsoc({dc:d => !!DC?.slot(d), esc, main, get S() { return S }, learn, push, toast, today, nice, route}) : null;
 const LIFE = window.Life ? window.Life({libNow:() => LIB?.now(), esc, main, get S() { return S }, push, saveLocal, toast, log, learn, today, plus, toD, gap, nice, MN, wake, steps, pace, goal, queue, doneToday, allIds, item, row, href, level, active, streak, XP, PROG, QUEUE, CORE:LADQ.map(i => ({i})), coreTopic:inLad, LES, LS, LAD, LADQ, adapt, mode, contests:d => CT?.on(d), ver:() => VER, workout:WO, gsoc:GS, datacamp:DC}) : null;
