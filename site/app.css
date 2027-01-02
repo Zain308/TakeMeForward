@@ -520,3 +520,4 @@ main.fade>.rm{animation:none}
 .rm [hidden]{display:none!important}
 @media(max-width:480px){.rmbar{gap:4px;padding:4px}.rmbar button{padding:0 11px;font-size:13.5px}.rmtag span{display:none}.rmtag{padding:3px 7px}}
 .rmnow:empty{display:none}
+.rmtag.q{border-color:#ffc857;box-shadow:0 0 0 3px #ffc85722}.rmtag.q b::after{content:" · now";color:#ffc857;font-weight:500}
