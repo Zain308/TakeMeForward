@@ -325,4 +325,5 @@ function nowCard() { const T = A.today(), list = day(T), m = nowM(), {cur, next}
   return `<a class="card nowc" href="#day"><span class="meta">Right now, ${hm(m)}${dayN(T) >= 1 && dayN(T) <= 365 ? `, day ${dayN(T)} of 365` : ''}</span><b>${esc(cur.t)}</b><span>${dur(left)} left${next ? `. Next at ${hm(next.s)}: ${esc(next.t)}` : ''}</span></a>` }
 function exportLife() { return Object.entries(A.S.log).filter(([, g]) => g.q || g.h || g.t || g.b).map(([d, g]) => ({date:d, checkin:g.q || {}, habits:Object.keys(g.h || {}), test:g.t || null, blocks_followed:Object.keys(g.b || {}).length})) }
 const bed = () => base().find(b => b.k === 'sleep')?.s ?? (toM(A.wake()) + 1035) % 1440;
-return {day:dayPage, year:yearPage, future:futurePage, nowCard, exportLife, month:monthOf, figure, bed} };
+function now() { const T = A.today(), m = nowM(), {cur, next} = nowOf(day(T), m); return cur ? {k:cur.k, t:cur.t, m, clock:hm(m), left:dur(cur.d - (m - cur.s + 1440) % 1440), next:next ? hm(next.s) + ': ' + next.t : '', day:dayN(T)} : null }
+return {day:dayPage, year:yearPage, future:futurePage, now, nowCard, exportLife, month:monthOf, figure, bed} };
